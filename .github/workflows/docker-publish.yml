@@ -13,16 +13,20 @@ on:
   release:
     types: [published]
 
+permissions:
+  packages: write
+  contents: read
+  attestations: write
+  id-token: write
+
 jobs:
-  push_to_registry:
-    name: Push Docker image to Docker Hub
+  publish_system:
+    name: Publish sys_devel_env
     runs-on: ubuntu-latest
-    permissions:
-      packages: write
-      contents: read
-      attestations: write
-      id-token: write
-    steps:
+    env:
+      IMAGE: sys_devel_env
+      DIRECTORY: system_development
+    steps: &publish_steps
       - name: Check out the repo
         uses: actions/checkout@v6
 
@@ -32,15 +36,11 @@ jobs:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
-      - name: Get current date
-        id: date
-        run: echo "::set-output name=date::$(date +'%Y-%m-%d')"
-
-      - name: Extract metadata (tags, labels) for Docker System-Development
-        id: meta_sysdev_image
+      - name: Extract metadata (tags, labels) for Docker
+        id: meta
         uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7
         with:
-          images: is140608/sys_devel_env
+          images: is140608/${{ env.IMAGE }}
           tags: |
             type=ref,event=branch
             type=semver,pattern={{version}}
@@ -49,83 +49,36 @@ jobs:
             org.opencontainers.image.created={{date 'YYYY-MM-DD'}}
             org.opencontainers.image.revision=${{ github.sha }}
 
-      - name: Build and push Docker System-Development image
-        id: push_sysdev_image
+      - name: Build and push Docker image
+        id: publish
         uses: docker/build-push-action@3b5e8027fcad23fda98b2e3ac259d8d67585f671
         with:
           context: .
-          file: ./system_development/Dockerfile
+          file: ./${{ env.DIRECTORY }}/Dockerfile
           push: true
-          tags: ${{ steps.meta_sysdev_image.outputs.tags }}
-          labels: ${{ steps.meta_sysdev_image.outputs.labels }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
 
       - name: Generate artifact attestation
         uses: actions/attest@v4
         with:
-          subject-name: index.docker.io/is140608/sys_devel_env
-          subject-digest: ${{ steps.push_sysdev_image.outputs.digest }}
+          subject-name: index.docker.io/is140608/${{ env.IMAGE }}
+          subject-digest: ${{ steps.publish.outputs.digest }}
           push-to-registry: true
 
-
-
-      - name: Extract metadata (tags, labels) for Docker Codex IDE
-        id: meta_codexide_image
-        uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7
-        with:
-          images: is140608/codex_ide_env
-          tags: |
-            type=ref,event=branch
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-          labels: |
-            org.opencontainers.image.created={{date 'YYYY-MM-DD'}}
-            org.opencontainers.image.revision=${{ github.sha }}
-
-      - name: Build and push Docker Codex IDE image
-        id: push_codexide_image
-        uses: docker/build-push-action@3b5e8027fcad23fda98b2e3ac259d8d67585f671
-        with:
-          context: .
-          file: ./ai_pow_development/codex_ide/Dockerfile
-          push: true
-          tags: ${{ steps.meta_codexide_image.outputs.tags }}
-          labels: ${{ steps.meta_codexide_image.outputs.labels }}
-
-      - name: Generate artifact attestation
-        uses: actions/attest@v4
-        with:
-          subject-name: index.docker.io/is140608/codex_ide_env
-          subject-digest: ${{ steps.push_codexide_image.outputs.digest }}
-          push-to-registry: true
-
-
-
-      - name: Extract metadata (tags, labels) for Docker Cursor IDE
-        id: meta_cursorxide_image
-        uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7
-        with:
-          images: is140608/cursor_ide_env
-          tags: |
-            type=ref,event=branch
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-          labels: |
-            org.opencontainers.image.created={{date 'YYYY-MM-DD'}}
-            org.opencontainers.image.revision=${{ github.sha }}
-
-      - name: Build and push Docker Cursor IDE image
-        id: push_cursoride_image
-        uses: docker/build-push-action@3b5e8027fcad23fda98b2e3ac259d8d67585f671
-        with:
-          context: .
-          file: ./ai_pow_development/cursor_ide/Dockerfile
-          push: true
-          tags: ${{ steps.meta_cursorxide_image.outputs.tags }}
-          labels: ${{ steps.meta_cursorxide_image.outputs.labels }}
-
-      - name: Generate artifact attestation
-        uses: actions/attest@v4
-        with:
-          subject-name: index.docker.io/is140608/cursor_ide_env
-          subject-digest: ${{ steps.push_cursoride_image.outputs.digest }}
-          push-to-registry: true
+  publish_ide:
+    name: Publish ${{ matrix.image }}
+    needs: publish_system
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: codex_ide_env
+            directory: ai_pow_development/codex_ide
+          - image: cursor_ide_env
+            directory: ai_pow_development/cursor_ide
+    env:
+      IMAGE: ${{ matrix.image }}
+      DIRECTORY: ${{ matrix.directory }}
+    steps: *publish_steps
