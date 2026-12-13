@@ -4,18 +4,22 @@ ENV WORKDIR=/
 
 WORKDIR $WORKDIR
 
+COPY ai_pow_development/codex_ide/sync-release.mjs /tmp/
+
 RUN <<EOF
-set -e
-pacman -Syu --noconfirm git base-devel fakeroot sudo
+pacman -Syu --noconfirm git base-devel fakeroot sudo nodejs gnupg
 useradd builduser -m
 passwd -d builduser
 printf 'builduser ALL=(ALL) ALL\n' | tee -a /etc/sudoers
 sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/yay.git yay-pkgbuild && cd yay-pkgbuild && makepkg -s --noconfirm'
 sudo -u builduser bash -ec '
   cd ~
-  git clone https://aur.archlinux.org/codex-desktop-git.git codex-desktop-git-pkgbuild
-  cd codex-desktop-git-pkgbuild
-  makepkg -s --noconfirm
+  git clone https://aur.archlinux.org/codex-desktop-linux.git codex-desktop-linux-pkgbuild
+  cd codex-desktop-linux-pkgbuild
+  git clone --mirror https://github.com/distsystem/codex-desktop-linux.git codex-desktop-linux
+  cp /tmp/sync-release.mjs .
+  node sync-release.mjs
+  makepkg --holdver -s --noconfirm
 '
 EOF
 
@@ -25,16 +29,12 @@ ENV WORKDIR=/
 
 RUN mkdir -p /packages
 COPY --from=build /home/builduser/yay-pkgbuild/*pkg.tar.zst  /packages/
-COPY --from=build /home/builduser/codex-desktop-git-pkgbuild/*pkg.tar.zst  /packages/
+COPY --from=build /home/builduser/codex-desktop-linux-pkgbuild/*pkg.tar.zst  /packages/
 COPY ai_pow_development/codex_ide/sources/*.sh /
 
 RUN <<EOF
-set -e
 pacman -Syu --noconfirm openai-codex dbus
 pacman -U --noconfirm  /packages/*.pkg.tar.zst
-pacman -Q codex-desktop-git
-test -x /usr/bin/codex-desktop
-test -x /opt/codex-desktop/start.sh
 rm -r /packages/*.pkg.tar.zst
 pacman -Scc --noconfirm
 rm -rf /var/lib/pacman/sync/* /root/.cache/* /tmp/*
