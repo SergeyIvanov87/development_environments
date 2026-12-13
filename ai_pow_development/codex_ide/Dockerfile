@@ -4,13 +4,15 @@ ENV WORKDIR=/
 
 WORKDIR $WORKDIR
 
+COPY ai_pow_development/codex_ide/pinned-deb.patch /tmp/
+
 RUN <<EOF
 pacman -Syu --noconfirm git base-devel fakeroot sudo
 useradd builduser -m
 passwd -d builduser
 printf 'builduser ALL=(ALL) ALL\n' | tee -a /etc/sudoers
 sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/yay.git yay-pkgbuild && cd yay-pkgbuild && makepkg -s --noconfirm'
-sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/codex-desktop-linux.git  codex-desktop-linux-pkgbuild && cd codex-desktop-linux-pkgbuild && makepkg -s --noconfirm'
+sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/codex-desktop-linux.git  codex-desktop-linux-pkgbuild && cd codex-desktop-linux-pkgbuild && patch --batch --forward PKGBUILD < /tmp/pinned-deb.patch && makepkg -s --noconfirm'
 EOF
 
 FROM is140608/sys_devel_env:latest AS base
