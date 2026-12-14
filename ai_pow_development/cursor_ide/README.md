@@ -19,3 +19,21 @@ docker buildx build -f ai_pow_development/cursor_ide/Dockerfile -t is140608/curs
 # To run
 
 ai_pow_development/cursor_ide/run.sh <your git repo or other workspace> <container name suffix>
+
+# Host Docker socket
+
+The launch script mounts the host Docker socket at `/var/run/docker.sock` in the container. `DOCKER_SOCKET_PATH` selects the host socket and defaults to `/run/user/1000/docker.sock`. The container needs a Docker client to use it; socket access grants control over the host Docker daemon.
+
+On the host, check the active Docker endpoint with:
+
+```sh
+printf '%s\n' "${DOCKER_HOST:-$(docker context inspect --format '{{.Endpoints.docker.Host}}')}"
+```
+
+For a `unix://` endpoint, use the absolute path after `unix://`. For example:
+
+```sh
+DOCKER_SOCKET_PATH=/var/run/docker.sock ai_pow_development/cursor_ide/run.sh /absolute/path/to/workspace my-container
+```
+
+The endpoint must be a local Unix socket accessible to the Docker daemon running the container. Remote TCP or SSH endpoints cannot be mounted as a local socket.
