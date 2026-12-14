@@ -12,7 +12,7 @@ WORKDIR /
 
 RUN <<'EOF'
 set -eu
-pacman -Syu --noconfirm --needed code clang lldb cmake ninja dbus
+pacman -Syu --noconfirm --needed code clang lldb cmake ninja dbus github-cli
 pacman -Scc --noconfirm
 rm -rf /var/lib/pacman/sync/* /root/.cache/* /tmp/*
 EOF

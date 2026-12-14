@@ -58,6 +58,9 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            GIT_COMMIT=${{ github.sha }}
+            CREATED_TS=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.created'] }}
 
       - name: Generate artifact attestation
         uses: actions/attest@v4
@@ -78,6 +81,8 @@ jobs:
             directory: ai_pow_development/codex_ide
           - image: cursor_ide_env
             directory: ai_pow_development/cursor_ide
+          - image: code_oss_ide_env
+            directory: ai_pow_development/code_oss_ide
     env:
       IMAGE: ${{ matrix.image }}
       DIRECTORY: ${{ matrix.directory }}

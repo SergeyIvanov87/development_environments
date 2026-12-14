@@ -7,6 +7,7 @@ scratch_dir=$(mktemp -d)
 trap 'rm -rf -- "$scratch_dir"' EXIT
 
 code --version
+gh --version
 clangd --version
 lldb --version
 installed=$(code --list-extensions | tr '[:upper:]' '[:lower:]')
