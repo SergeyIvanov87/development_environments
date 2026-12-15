@@ -62,8 +62,9 @@ provides the language server; `Pyright` is not a valid value for that setting in
 the Python extension. This also avoids starting a second server through Pylance.
 
 Extensions come from [Open VSX](https://open-vsx.org/) using Code OSS's default
-registry. Builds install the latest compatible versions and fail if any required
-extension is missing. Bundled extensions live in `/opt/code-oss/extensions`,
+registry. Builds install the pinned direct extension versions and fail if any required
+version is missing. Transitive extension dependencies and system packages are
+not pinned. Update and verify the pins deliberately. Bundled extensions live in `/opt/code-oss/extensions`,
 outside the persistent settings volume, so rebuilding updates them. Extensions
 you install manually in a running container need to be added to `extensions.txt`
 to retain them when recreating it. No additional theme, language pack, model

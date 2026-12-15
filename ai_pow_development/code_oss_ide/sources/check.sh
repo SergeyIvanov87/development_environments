@@ -11,7 +11,9 @@ gh --version
 opencode --version
 clangd --version
 lldb --version
-installed=$(code --list-extensions | tr '[:upper:]' '[:lower:]')
+echo "Installed extension versions:"
+code --list-extensions --show-versions | sort
+installed=$(code --list-extensions --show-versions | tr '[:upper:]' '[:lower:]')
 while IFS= read -r extension || [[ -n "$extension" ]]; do
     [[ -z "$extension" || "$extension" == \#* ]] && continue
     grep -Fxiq -- "$extension" <<< "$installed"

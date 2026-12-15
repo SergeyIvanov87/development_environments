@@ -15,6 +15,7 @@ on:
       - main
       - master
       - develop
+  workflow_dispatch:
 
 jobs:
   build_check:
@@ -166,18 +167,22 @@ jobs:
           CODE_OSS_IMAGE=is140608/code_oss_ide_env:ci \
             ai_pow_development/code_oss_ide/run.sh "${RUNNER_TEMP}/code-oss-workspace" \
               "ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          for attempt in {1..30}; do
-            echo "Waiting for the Code OSS extension host ($attempt/30)"
-            test "$(docker inspect --format '{{.State.Running}}' "$container_id")" = true
+          deadline=$((SECONDS + 180))
+          while (( SECONDS < deadline )); do
+            echo "Waiting for the Code OSS extension host (${SECONDS}s elapsed)"
+            if [[ "$(docker inspect --format '{{.State.Running}}' "$container_id")" != true ]]; then
+              echo "The Code OSS container stopped before becoming ready" >&2
+              exit 1
+            fi
             status_output=$(timeout 10s docker exec "$container_id" code --status 2>&1) && status_exit=0 || status_exit=$?
             echo "code --status exit code: $status_exit"
             printf '%s\n' "$status_output"
-            if [[ $status_exit -eq 0 ]] && grep -Eq '(^|[[:space:]])extension-host([[:space:]]|$)' <<< "$status_output"; then
+            if [[ $status_exit -eq 0 ]] && grep -Eiq '(^|[[:space:]])(extension-host|extensionHost)([[:space:]]|$)' <<< "$status_output"; then
               echo "Code OSS and its extension host are running"
               echo "Review the Code OSS logs below for extension activation errors; host startup alone does not verify extension functionality."
               exit 0
             fi
             sleep 2
           done
-          echo "Could not confirm an extension-host process in code --status output" >&2
+          echo "Could not confirm an extension-host process within 180 seconds" >&2
           exit 1

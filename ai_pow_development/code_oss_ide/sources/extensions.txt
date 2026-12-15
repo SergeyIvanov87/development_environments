@@ -1,11 +1,12 @@
-llvm-vs-code-extensions.vscode-clangd
-vadimcn.vscode-lldb
-twxs.cmake
-ms-python.python
-ms-pyright.pyright
-charliermarsh.ruff
-Continue.continue
-redhat.vscode-yaml
-ms-python.debugpy
-openai.chatgpt
-Anthropic.claude-code
+# Direct extension versions observed in CI; update deliberately after testing.
+llvm-vs-code-extensions.vscode-clangd@0.6.0
+vadimcn.vscode-lldb@1.12.3
+twxs.cmake@0.0.17
+ms-python.python@2026.14.0
+ms-pyright.pyright@1.1.402
+charliermarsh.ruff@2026.100.0
+Continue.continue@2.0.0
+redhat.vscode-yaml@2.0.0
+ms-python.debugpy@2026.6.0
+openai.chatgpt@26.1209.41427
+Anthropic.claude-code@2.1.347
