@@ -46,10 +46,10 @@ jobs:
       - name: Build package archive image
         run: docker build --target build -f "$DIRECTORY/Dockerfile" -t package-check .
 
-      - name: Report package archive image size
+      - name: Report package archive image metrics
         continue-on-error: true
         run: |
-          docker image inspect package-check --format 'Package archive image size: {{.Size}} bytes'
+          bash .github/scripts/report-image-metrics.sh package-check
 
       - name: Verify package archives
         run: |
@@ -66,19 +66,19 @@ jobs:
         if: matrix.image != 'sys_devel_env'
         run: docker build -f system_development/Dockerfile -t is140608/sys_devel_env:latest .
 
-      - name: Report local system image size
+      - name: Report local system image metrics
         if: matrix.image != 'sys_devel_env'
         continue-on-error: true
         run: |
-          docker image inspect is140608/sys_devel_env:latest --format 'System image size: {{.Size}} bytes'
+          bash .github/scripts/report-image-metrics.sh is140608/sys_devel_env:latest
 
       - name: Build final image
         run: docker build -f "$DIRECTORY/Dockerfile" -t "$IMAGE" .
 
-      - name: Report final image size
+      - name: Report final image metrics
         continue-on-error: true
         run: |
-          docker image inspect "$IMAGE" --format 'Image size: {{.Size}} bytes'
+          bash .github/scripts/report-image-metrics.sh "$IMAGE"
 
       - name: Verify container startup
         run: |
@@ -119,10 +119,10 @@ jobs:
       - name: Build local system image
         run: docker build -f system_development/Dockerfile -t is140608/sys_devel_env:latest .
 
-      - name: Report local system image size
+      - name: Report local system image metrics
         continue-on-error: true
         run: |
-          docker image inspect is140608/sys_devel_env:latest --format 'System image size: {{.Size}} bytes'
+          bash .github/scripts/report-image-metrics.sh is140608/sys_devel_env:latest
 
       - name: Build Code OSS image (no push)
         uses: docker/build-push-action@3b5e8027fcad23fda98b2e3ac259d8d67585f671
@@ -135,10 +135,10 @@ jobs:
           build-args: |
             GIT_COMMIT=${{ github.sha }}
 
-      - name: Report Code OSS image size
+      - name: Report Code OSS image metrics
         continue-on-error: true
         run: |
-          docker image inspect is140608/code_oss_ide_env:ci --format 'Image size: {{.Size}} bytes'
+          bash .github/scripts/report-image-metrics.sh is140608/code_oss_ide_env:ci
 
       - name: Check extensions, configuration and C++/Python tooling
         run: docker run --rm --entrypoint /opt/code-oss/check.sh is140608/code_oss_ide_env:ci
