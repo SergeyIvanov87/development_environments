@@ -24,6 +24,10 @@ For a different image tag, set `CODE_OSS_IMAGE`. See logs with:
 docker logs -f code_oss_ide_env_my-project
 ```
 
+On startup, the container opens Code OSS, a Kitty terminal, and a Kitty terminal
+running Midnight Commander. The editor and both terminal commands restart after
+they exit; stop the container to end the session.
+
 The launcher creates named volumes for settings, Continue configuration,
 Codex/Claude/OpenCode state, and SSH keys. These volumes are shared between containers
 started by this launcher. The editor stores secrets with its `basic` password

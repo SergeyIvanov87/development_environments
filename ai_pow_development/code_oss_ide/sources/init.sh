@@ -17,6 +17,10 @@ if [[ -f /sshkeys/github_sshkey && ! -e "${HOME}/.ssh/config" ]]; then
     chmod 0600 "${HOME}/.ssh/config"
 fi
 
-echo "Starting Code OSS"
-# --wait keeps the main process alive for the window and propagates startup errors.
-exec dbus-run-session -- code --wait --disable-dev-shm-usage "$@"
+echo "Starting terminal windows and Code OSS"
+# Match the other desktop images: keep a shell and Midnight Commander open.
+/run_cmd_forever.sh kitty &
+/run_cmd_forever.sh kitty mc &
+
+# Keep the editor supervisor in the foreground so the container stays alive.
+exec /opt/code-oss/run_code_oss.sh "$@"
