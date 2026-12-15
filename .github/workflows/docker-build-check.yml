@@ -103,6 +103,12 @@ jobs:
           docker logs "$container"
           exit 1
 
+      - name: Smoke test launcher and desktop applications
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb x11-xserver-utils
+          bash .github/scripts/smoke-ide-launcher.sh "${{ matrix.image }}"
+
   code_oss_build_check:
     name: Check Code OSS image and tooling
     runs-on: ubuntu-latest
