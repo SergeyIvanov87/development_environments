@@ -119,11 +119,17 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb
-          # CI uses a disposable local display without a TCP listener.
-          Xvfb :99 -screen 0 1280x800x24 -nolisten tcp -ac &
+          sudo apt-get install -y --no-install-recommends xvfb xauth
+          export DISPLAY=:99
+          export XAUTHORITY="${RUNNER_TEMP}/code-oss-xauthority"
+          touch "$XAUTHORITY"
+          chmod 600 "$XAUTHORITY"
+          xauth -f "$XAUTHORITY" add "$DISPLAY" MIT-MAGIC-COOKIE-1 "$(mcookie)"
+          # Require the cookie, as in a desktop session, without a TCP listener.
+          Xvfb "$DISPLAY" -screen 0 1280x800x24 -nolisten tcp -auth "$XAUTHORITY" &
           xvfb_pid=$!
           container_id=
+          container_name="code_oss_ide_env_ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           # Invoked by the EXIT trap.
           # shellcheck disable=SC2329
           cleanup() {
@@ -143,6 +149,7 @@ jobs:
               docker rm -f "$container_id" >/dev/null || true
             fi
             kill "$xvfb_pid" 2>/dev/null || true
+            rm -f "$XAUTHORITY"
           }
           trap cleanup EXIT
           for attempt in {1..30}; do
@@ -154,11 +161,11 @@ jobs:
           test -S /tmp/.X11-unix/X99
           mkdir -p "${RUNNER_TEMP}/code-oss-workspace"
           printf 'print("Code OSS smoke test")\n' > "${RUNNER_TEMP}/code-oss-workspace/main.py"
-          container_id=$(docker run -d --init --shm-size=256m -e DISPLAY=:99 \
-            --mount type=bind,src=/tmp/.X11-unix,dst=/tmp/.X11-unix,readonly \
-            --mount "type=bind,src=${RUNNER_TEMP}/code-oss-workspace,dst=/data" \
-            is140608/code_oss_ide_env:ci /data /data/main.py \
-            --skip-welcome --skip-release-notes --disable-workspace-trust)
+          # Preserve the name for cleanup even if the launcher fails after start.
+          container_id="$container_name"
+          CODE_OSS_IMAGE=is140608/code_oss_ide_env:ci \
+            ai_pow_development/code_oss_ide/run.sh "${RUNNER_TEMP}/code-oss-workspace" \
+              "ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           for attempt in {1..30}; do
             echo "Waiting for the Code OSS extension host ($attempt/30)"
             test "$(docker inspect --format '{{.State.Running}}' "$container_id")" = true
