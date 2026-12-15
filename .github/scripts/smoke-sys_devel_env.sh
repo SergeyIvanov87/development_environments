@@ -17,7 +17,12 @@ cleanup() {
   docker volume rm "$ssh_volume" >/dev/null 2>&1 || true
   docker volume rm sys_devel_env.browser.data.volume >/dev/null 2>&1 || true
   [[ -z "$xvfb_pid" ]] || kill "$xvfb_pid" 2>/dev/null || true
-  rm -rf "$work_dir"
+  # Container processes can create root-owned files in these test volumes.
+  if ! sudo rm -rf -- "$work_dir"; then
+    echo "Could not remove test directory: $work_dir" >&2
+    [[ $result -ne 0 ]] || result=1
+  fi
+  exit "$result"
 }
 trap cleanup EXIT
 # Provide a temporary key so startup does not ask to create one.

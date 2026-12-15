@@ -17,7 +17,12 @@ cleanup() {
   docker volume rm "$ssh_volume" >/dev/null 2>&1 || true
   docker volume rm "codec_ide_env.browser.data.volume_$suffix" "codec_ide_env.codex.data.volume_$suffix" >/dev/null 2>&1 || true
   [[ -z "$xvfb_pid" ]] || kill "$xvfb_pid" 2>/dev/null || true
-  rm -rf "$work_dir"
+  # Container processes can create root-owned files in these test volumes.
+  if ! sudo rm -rf -- "$work_dir"; then
+    echo "Could not remove test directory: $work_dir" >&2
+    [[ $result -ne 0 ]] || result=1
+  fi
+  exit "$result"
 }
 trap cleanup EXIT
 # Provide a temporary key so startup does not ask to create one.
@@ -74,14 +79,14 @@ export PATH="$work_dir/bin:$PATH"
 # Start the container using its normal launcher.
 bash ai_pow_development/codex_ide/run.sh "$work_dir/workspace" "$suffix"
 # Check the actual executable name, not the run_cmd_forever shell wrapper.
-# Electron package executable names are truncated to 15 characters in comm.
+# Match the Codex desktop executable, not unrelated Electron processes.
 deadline=$((SECONDS + 180))
 while (( SECONDS < deadline )); do
   [[ "$(docker inspect --format '{{.State.Running}}' "$container")" == true ]] || { echo 'Container stopped' >&2; exit 1; }
   processes=$(docker exec "$container" ps -eo comm=,args=) || processes=
   printf '%s\n' "$processes"
   if grep -Eq '^ *geany([[:space:]]|$)' <<< "$processes" &&
-    grep -Eiq '^ *(codex-desktop|codex|electron)([[:space:]]|$)' <<< "$processes"; then
+    grep -Eq '^ *ChatGPT[[:space:]]+/opt/codex-desktop/ChatGPT([[:space:]]|$)' <<< "$processes"; then
     echo "Expected application processes are running"
     exit 0
   fi
