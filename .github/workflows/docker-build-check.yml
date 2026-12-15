@@ -127,7 +127,7 @@ jobs:
           chmod 600 "$XAUTHORITY"
           xauth -f "$XAUTHORITY" add "$DISPLAY" MIT-MAGIC-COOKIE-1 "$(mcookie)"
           # Require the cookie, as in a desktop session, without a TCP listener.
-          Xvfb "$DISPLAY" -screen 0 1280x800x24 -nolisten tcp -auth "$XAUTHORITY" &
+          Xvfb "$DISPLAY" -screen 0 1280x800x24 -nolisten tcp -auth "$XAUTHORITY" >"${RUNNER_TEMP}/code-oss-xvfb.log" 2>&1 &
           xvfb_pid=$!
           container_id=
           container_name="code_oss_ide_env_ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
@@ -140,6 +140,10 @@ jobs:
               echo "::group::Container state and processes"
               docker inspect --format 'Status={{.State.Status}} Running={{.State.Running}} ExitCode={{.State.ExitCode}} OOMKilled={{.State.OOMKilled}} Error={{.State.Error}}' "$container_id" || true
               docker top "$container_id" || true
+              echo "Process states and wait channels (if available):"
+              timeout 10s docker exec "$container_id" ps -eo pid,ppid,stat,wchan:32,comm || true
+              echo "Display and authority file state (without cookie contents):"
+              timeout 10s docker exec "$container_id" bash -c 'printf "DISPLAY=%s\nXAUTHORITY=%s\n" "$DISPLAY" "$XAUTHORITY"; ls -ld /tmp /tmp/.X11-unix; ls -l "$XAUTHORITY"; test -r "$XAUTHORITY" && echo "Authority file readable"' || true
               echo "::endgroup::"
               echo "::group::Container logs"
               docker logs "$container_id" || true
@@ -149,6 +153,9 @@ jobs:
               echo "::endgroup::"
               docker rm -f "$container_id" >/dev/null || true
             fi
+            echo "::group::Xvfb log"
+            cat "${RUNNER_TEMP}/code-oss-xvfb.log" || true
+            echo "::endgroup::"
             kill "$xvfb_pid" 2>/dev/null || true
             rm -f "$XAUTHORITY"
           }
@@ -167,6 +174,36 @@ jobs:
           CODE_OSS_IMAGE=is140608/code_oss_ide_env:ci \
             ai_pow_development/code_oss_ide/run.sh "${RUNNER_TEMP}/code-oss-workspace" \
               "ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          # Probe the same DISPLAY and XAUTHORITY used by the launched editor.
+          # Never print the authority file or its cookie. A failed probe is
+          # diagnostic: retain the normal status loop and cleanup output.
+          echo "::group::X11 connection from the container"
+          if timeout 15s docker exec -i "$container_id" python - <<'PYCODE'
+          import ctypes
+          import sys
+
+          try:
+              x11 = ctypes.CDLL("libX11.so.6")
+              x11.XOpenDisplay.argtypes = [ctypes.c_char_p]
+              x11.XOpenDisplay.restype = ctypes.c_void_p
+              x11.XCloseDisplay.argtypes = [ctypes.c_void_p]
+              x11.XCloseDisplay.restype = ctypes.c_int
+              display = x11.XOpenDisplay(None)
+              if not display:
+                  print("XOpenDisplay failed: check Xvfb, socket and Xauthority", file=sys.stderr)
+                  sys.exit(1)
+              x11.XCloseDisplay(display)
+              print("Authenticated X11 connection succeeded")
+          except Exception as exc:
+              print(f"X11 probe failed: {exc}", file=sys.stderr)
+              sys.exit(1)
+          PYCODE
+          then
+            echo "X11 probe passed"
+          else
+            echo "X11 probe failed or timed out; inspect the Xvfb and container logs" >&2
+          fi
+          echo "::endgroup::"
           deadline=$((SECONDS + 180))
           while (( SECONDS < deadline )); do
             echo "Waiting for the Code OSS extension host (${SECONDS}s elapsed)"
