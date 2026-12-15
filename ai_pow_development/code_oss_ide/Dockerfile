@@ -12,7 +12,7 @@ WORKDIR /
 
 RUN <<'EOF'
 set -eu
-pacman -Syu --noconfirm --needed code clang lldb cmake ninja dbus github-cli
+pacman -Syu --noconfirm --needed code clang lldb cmake ninja dbus github-cli opencode
 pacman -Scc --noconfirm
 rm -rf /var/lib/pacman/sync/* /root/.cache/* /tmp/*
 EOF
@@ -38,14 +38,14 @@ ARG GIT_COMMIT=unknown
 ARG CREATED_TS=unknown
 LABEL org.opencontainers.image.title="Code OSS C++/Python development environment" \
       org.opencontainers.image.source="https://github.com/SergeyIvanov87/development_environments" \
-      org.opencontainers.image.description="Code OSS with clangd, CodeLLDB, Pyright, Ruff, Continue, Codex and Claude Code" \
+      org.opencontainers.image.description="Code OSS with clangd, CodeLLDB, Pyright, Ruff, Continue, OpenCode, Codex and Claude Code" \
       org.opencontainers.image.created=${CREATED_TS} \
       org.opencontainers.image.revision=${GIT_COMMIT} \
       org.opencontainers.image.documentation="https://github.com/SergeyIvanov87/development_environments/blob/main/ai_pow_development/code_oss_ide/README.md"
 
 # As in the other desktop images, root is intended for use with rootless Docker.
 # Keep bundled extensions in the image so new releases do not reuse stale copies.
-VOLUME ["/data", "/sshkeys", "/root/.config/Code - OSS", "/root/.continue", "/root/.codex", "/root/.claude"]
+VOLUME ["/data", "/sshkeys", "/root/.config/Code - OSS", "/root/.continue", "/root/.codex", "/root/.claude", "/root/.config/opencode", "/root/.local/share/opencode", "/root/.local/state/opencode"]
 
 ENTRYPOINT ["/opt/code-oss/init.sh"]
 CMD ["/data"]

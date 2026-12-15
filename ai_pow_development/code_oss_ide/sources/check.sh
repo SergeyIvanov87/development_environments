@@ -8,6 +8,7 @@ trap 'rm -rf -- "$scratch_dir"' EXIT
 
 code --version
 gh --version
+opencode --version
 clangd --version
 lldb --version
 installed=$(code --list-extensions | tr '[:upper:]' '[:lower:]')

@@ -25,7 +25,7 @@ docker logs -f code_oss_ide_env_my-project
 ```
 
 The launcher creates named volumes for settings, Continue configuration,
-Codex/Claude state, and SSH keys. These volumes are shared between containers
+Codex/Claude/OpenCode state, and SSH keys. These volumes are shared between containers
 started by this launcher. The editor stores secrets with its `basic` password
 store because a desktop keyring is not provided; treat the settings and AI state
 volumes as sensitive. No tokens or model weights are baked into the image.
@@ -65,8 +65,8 @@ registry. Builds install the latest compatible versions and fail if any required
 extension is missing. Bundled extensions live in `/opt/code-oss/extensions`,
 outside the persistent settings volume, so rebuilding updates them. Extensions
 you install manually in a running container need to be added to `extensions.txt`
-to retain them when recreating it. No additional theme, language pack, standalone
-AI CLI, model runtime, or model weights are added.
+to retain them when recreating it. No additional theme, language pack, model
+runtime, or model weights are added.
 
 ## AI completion and chat
 
@@ -100,6 +100,14 @@ a hosted provider, replace the model blocks following Continue's
 configured at runtime. Existing Continue YAML or legacy JSON configurations and
 editor settings are preserved when the container starts; delete a config file
 to seed that file from image defaults again.
+
+## OpenCode CLI
+
+The Arch Linux `opencode` package provides the OpenCode CLI in the IDE terminal.
+Run `opencode` and use `opencode auth login` to configure a provider. Its config,
+data (including credentials), and state are stored in named volumes under
+`/root/.config/opencode`, `/root/.local/share/opencode`, and
+`/root/.local/state/opencode`. The official editor extension is not bundled.
 
 ## Codex and Claude Code
 
