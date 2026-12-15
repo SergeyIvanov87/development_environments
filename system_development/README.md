@@ -22,3 +22,10 @@ docker buildx build -f system_development/Dockerfile -t is140608/sys_devel_env:l
 # To run
 
 system_development/run.sh <your git repo or other workspace> <container name suffix>
+
+## Compose release bundle
+
+Download the image's `*-compose.tar.gz` bundle from the matching
+[GitHub release](https://github.com/SergeyIvanov87/development_environments/releases).
+It contains a version-pinned Compose file and setup instructions. Image metadata
+also contains the direct bundle URL in `org.opencontainers.image.compose.bundle`.

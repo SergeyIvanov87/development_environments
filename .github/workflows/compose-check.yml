@@ -1,0 +1,15 @@
+name: Check Compose bundles
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate release bundles and Compose configuration
+        env:
+          COMPOSE_RUNTIME_TEST: "1"
+        run: bash .github/scripts/check-compose-bundles.sh
