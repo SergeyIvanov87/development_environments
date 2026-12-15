@@ -1,3 +1,5 @@
+ARG BASE_IMAGE=is140608/sys_devel_env:latest
+
 FROM archlinux@sha256:7ce4d7b3fadf988721f261c0905557907eaa30f6edc3ada279b0515cdfe567bc AS build
 
 ENV WORKDIR=/
@@ -15,7 +17,6 @@ sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/cursor-bi
 pacman -Scc --noconfirm
 EOF
 
-ARG BASE_IMAGE=is140608/sys_devel_env:latest
 FROM ${BASE_IMAGE} AS base
 
 ENV WORKDIR=/

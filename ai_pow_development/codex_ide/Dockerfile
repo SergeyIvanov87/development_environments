@@ -1,3 +1,5 @@
+ARG BASE_IMAGE=is140608/sys_devel_env:latest
+
 FROM archlinux@sha256:7ce4d7b3fadf988721f261c0905557907eaa30f6edc3ada279b0515cdfe567bc AS build
 
 ENV WORKDIR=/
@@ -15,7 +17,6 @@ sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/yay.git y
 sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/codex-desktop-linux.git  codex-desktop-linux-pkgbuild && cd codex-desktop-linux-pkgbuild && patch --batch --forward PKGBUILD < /tmp/pinned-deb.patch && makepkg -s --noconfirm'
 EOF
 
-ARG BASE_IMAGE=is140608/sys_devel_env:latest
 FROM ${BASE_IMAGE} AS base
 
 ENV WORKDIR=/
