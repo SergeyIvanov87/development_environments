@@ -18,7 +18,19 @@ ai_pow_development/code_oss_ide/run.sh /absolute/path/to/workspace my-project
 The host needs Docker, `xauth`, and an X11 display with a valid authorization
 cookie (`DISPLAY` set). The launcher forwards that cookie without granting all
 local clients access using `xhost`. Workspace paths containing spaces are supported.
-For a different image tag, set `CODE_OSS_IMAGE`. See logs with:
+For a different image tag, set `CODE_OSS_IMAGE`. The launcher keeps a private
+per-container Xauthority file under `${XDG_STATE_HOME:-$HOME/.local/state}/code-oss-ide/xauthority`
+so Docker can re-create its bind mount after a container restart. The file contains
+an X11 credential; after removing a container, remove its matching file from that
+directory. To find the exact path before removal, run:
+
+```sh
+docker inspect --format '{{range .Mounts}}{{if eq .Destination "/tmp/code-oss.Xauthority"}}{{.Source}}{{end}}{{end}}' code_oss_ide_env_my-project
+```
+
+A desktop logout, display change, or cookie rotation can invalidate the saved
+credential; recreate the container with the launcher to capture the current one.
+See logs with:
 
 ```sh
 docker logs -f code_oss_ide_env_my-project
