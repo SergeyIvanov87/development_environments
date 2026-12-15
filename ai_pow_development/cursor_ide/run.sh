@@ -7,7 +7,8 @@ Usage: $0 <workspace directory> [container name suffix] [volume suffix]
   workspace directory     Existing directory to mount in the container (required).
   container name suffix   Optional; defaults to the workspace directory name.
   volume suffix           Optional; appended to volume names with an underscore.
-                          Omit it to reuse the original volume names.
+                          Defaults to the container suffix; pass "" to use
+                          the original unsuffixed volume names.
 
 Missing volumes are created under the workspace's parent directory at
 volumes_<container name suffix>/<volume name>. Existing volumes are reused.
@@ -17,7 +18,6 @@ fi
 
 WORKSPACE_PATH="${1:-}"
 CONTAINER_NAME_SUFFIX="${2:-}"
-VOLUME_SUFFIX="${3:-}"
 DOCKER_SOCKET_PATH="${DOCKER_SOCKET_PATH:-/run/user/1000/docker.sock}"
 
 if [ -z "$WORKSPACE_PATH" ] || [ ! -d "$WORKSPACE_PATH" ]; then
@@ -30,6 +30,8 @@ WORKSPACE_PATH=$(realpath -- "$WORKSPACE_PATH") || exit 1
 if [ -z "$CONTAINER_NAME_SUFFIX" ]; then
     CONTAINER_NAME_SUFFIX=$(basename "${WORKSPACE_PATH}")
 fi
+
+VOLUME_SUFFIX="${3-$CONTAINER_NAME_SUFFIX}"
 
 if [[ ! "$CONTAINER_NAME_SUFFIX" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ ]]; then
     echo "Invalid container name suffix." >&2

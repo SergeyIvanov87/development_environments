@@ -8,7 +8,8 @@ Usage: $0 <workspace directory> [container name suffix] [volume suffix]
   workspace directory     Existing directory to mount in the container (required).
   container name suffix   Optional; defaults to the workspace directory name.
   volume suffix           Optional; appended to volume names with an underscore.
-                          Omit it to reuse the original volume names.
+                          Defaults to the container suffix; pass "" to use
+                          the original unsuffixed volume names.
 
 Missing volumes are created under the workspace's parent directory at
 volumes_<container name suffix>/<volume name>. Existing volumes are reused.
@@ -30,7 +31,7 @@ fi
 : "${DISPLAY:?Run from an X11/XWayland desktop with DISPLAY set}"
 command -v xauth >/dev/null || { echo "Install xauth on the host first." >&2; exit 1; }
 
-volume_suffix=${3:-}
+volume_suffix=${3-$container_suffix}
 source "$(dirname -- "${BASH_SOURCE[0]}")/../volume_helpers.sh"
 prepare_volumes "$workspace_path" "$container_suffix" "$volume_suffix" \
     code_oss_ide_env.{sshkeys,settings,continue,codex,claude,opencode_config,opencode_data,opencode_state}.volume

@@ -41,8 +41,7 @@ running Midnight Commander. The editor and both terminal commands restart after
 they exit; stop the container to end the session.
 
 The launcher creates named volumes for settings, Continue configuration,
-Codex/Claude/OpenCode state, and SSH keys. By default, these volumes are shared between containers
-started by this launcher; use the optional volume suffix to isolate them. The editor stores secrets with its `basic` password
+Codex/Claude/OpenCode state, and SSH keys. By default, these volumes are isolated by the container name suffix. The editor stores secrets with its `basic` password
 store because a desktop keyring is not provided; treat the settings and AI state
 volumes as sensitive. No tokens or model weights are baked into the image.
 
@@ -189,10 +188,10 @@ generates an artifact attestation using the existing Docker Hub secrets.
 
 ## Volume isolation
 
-The optional third launcher argument is a volume suffix. A nonempty suffix is
-appended to every mounted volume name with an underscore; omit it or pass an
-empty string to use the existing names. Choose distinct suffixes for isolated
-containers, or the same suffix to share data. Existing volumes are reused as-is.
+The optional third launcher argument is a volume suffix. By default it is the
+container name suffix, so differently named containers use separate volumes.
+Pass the same explicit suffix to share volumes, or pass an empty string (`""`)
+to use the original unsuffixed names. Existing volumes are reused as-is.
 Missing volumes are created as local bind-backed volumes under
 `WORKSPACE_PATH/../volumes_<container name suffix>/<volume name>`. The workspace
 directory must exist, and Docker must be able to access the host paths. New

@@ -38,14 +38,13 @@ DOCKER_SOCKET_PATH=/var/run/docker.sock ai_pow_development/codex_ide/run.sh /abs
 
 The endpoint must be a local Unix socket accessible to the Docker daemon running the container. Remote TCP or SSH endpoints cannot be mounted as a local socket.
 
-The same `DOCKER_SOCKET_PATH` setting applies to `run_shared_volumes.sh`.
 
 ## Volume isolation
 
-The optional third launcher argument is a volume suffix. A nonempty suffix is
-appended to every mounted volume name with an underscore; omit it or pass an
-empty string to use the existing names. Choose distinct suffixes for isolated
-containers, or the same suffix to share data. Existing volumes are reused as-is.
+The optional third launcher argument is a volume suffix. By default it is the
+container name suffix, so differently named containers use separate volumes.
+Pass the same explicit suffix to share volumes, or pass an empty string (`""`)
+to use the original unsuffixed names. Existing volumes are reused as-is.
 Missing volumes are created as local bind-backed volumes under
 `WORKSPACE_PATH/../volumes_<container name suffix>/<volume name>`. The workspace
 directory must exist, and Docker must be able to access the host paths. New
