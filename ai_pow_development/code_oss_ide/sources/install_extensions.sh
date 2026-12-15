@@ -4,9 +4,11 @@ set -euo pipefail
 sources_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 while IFS= read -r extension || [[ -n "$extension" ]]; do
     [[ -z "$extension" || "$extension" == \#* ]] && continue
+    # A trailing @ means latest, just like an entry without @.
+    extension_spec=${extension%@}
     installed_ok=false
     for attempt in 1 2 3; do
-        if code --install-extension "$extension" --force; then
+        if code --install-extension "$extension_spec" --force; then
             installed_ok=true
             break
         fi
@@ -19,12 +21,5 @@ while IFS= read -r extension || [[ -n "$extension" ]]; do
     fi
 done < "${sources_dir}/extensions.txt"
 
-# Some CLI failures only emit a message. Fail the build on a missing extension.
-installed=$(code --list-extensions --show-versions | tr '[:upper:]' '[:lower:]')
-while IFS= read -r extension || [[ -n "$extension" ]]; do
-    [[ -z "$extension" || "$extension" == \#* ]] && continue
-    if ! grep -Fxiq -- "$extension" <<< "$installed"; then
-        echo "Required extension was not installed: $extension" >&2
-        exit 1
-    fi
-done < "${sources_dir}/extensions.txt"
+# Some CLI failures only emit a message, so verify the installed result.
+"${sources_dir}/verify_extensions.sh"

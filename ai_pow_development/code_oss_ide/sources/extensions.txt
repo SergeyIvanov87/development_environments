@@ -1,4 +1,6 @@
-# Direct extension versions observed in CI; update deliberately after testing.
+# Use publisher.extension@version to pin an extension.
+# Use publisher.extension or publisher.extension@ to install the latest compatible version.
+# Pinned versions were observed in CI; update deliberately after testing.
 llvm-vs-code-extensions.vscode-clangd@0.6.0
 vadimcn.vscode-lldb@1.12.3
 twxs.cmake@0.0.17

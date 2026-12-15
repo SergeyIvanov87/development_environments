@@ -11,13 +11,7 @@ gh --version
 opencode --version
 clangd --version
 lldb --version
-echo "Installed extension versions:"
-code --list-extensions --show-versions | sort
-installed=$(code --list-extensions --show-versions | tr '[:upper:]' '[:lower:]')
-while IFS= read -r extension || [[ -n "$extension" ]]; do
-    [[ -z "$extension" || "$extension" == \#* ]] && continue
-    grep -Fxiq -- "$extension" <<< "$installed"
-done < "${sources_dir}/extensions.txt"
+"${sources_dir}/verify_extensions.sh"
 
 # Confirm a fresh/no-copy volume is seeded and user edits survive subsequent starts.
 export CODE_OSS_USER_DATA_DIR="${scratch_dir}/Code - OSS"
