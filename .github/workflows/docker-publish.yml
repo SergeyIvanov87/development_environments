@@ -1,12 +1,5 @@
-# This workflow uses actions that are not certified by GitHub.
-# They are provided by a third-party and are governed by
-# separate terms of service, privacy policy, and support
-# documentation.
-
-# GitHub recommends pinning actions to a commit SHA.
-# To get a newer version, you will need to update the SHA.
-# You can also reference a tag or branch, but the action may change without warning.
-
+# Builds and publishes all release images on one runner so the IDEs use the
+# system image built in this release, rather than a mutable registry tag.
 name: Publish Docker image
 
 on:
@@ -20,15 +13,19 @@ permissions:
   id-token: write
 
 jobs:
-  publish_system:
-    name: Publish sys_devel_env
+  publish:
+    name: Build and publish Docker images
     runs-on: ubuntu-latest
     env:
-      IMAGE: sys_devel_env
-      DIRECTORY: system_development
-    steps: &publish_steps
+      CI_BASE_IMAGE: local-system-release:${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
       - name: Check out the repo
         uses: actions/checkout@v6
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker
 
       - name: Log in to Docker Hub
         uses: docker/login-action@f4ef78c080cd8ba55a85445d5b36e214a81df20a
@@ -36,11 +33,11 @@ jobs:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
-      - name: Extract metadata (tags, labels) for Docker
-        id: meta
+      - name: Extract metadata for sys_devel_env
+        id: meta_system
         uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7
         with:
-          images: is140608/${{ env.IMAGE }}
+          images: is140608/sys_devel_env
           tags: |
             type=ref,event=branch
             type=semver,pattern={{version}}
@@ -49,36 +46,161 @@ jobs:
             org.opencontainers.image.created={{date 'YYYY-MM-DD'}}
             org.opencontainers.image.revision=${{ github.sha }}
 
-      - name: Build and push Docker image
-        id: publish
+      - name: Build local sys_devel_env
         uses: docker/build-push-action@3b5e8027fcad23fda98b2e3ac259d8d67585f671
         with:
           context: .
-          file: ./${{ env.DIRECTORY }}/Dockerfile
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          file: ./system_development/Dockerfile
+          labels: ${{ steps.meta_system.outputs.labels }}
+          build-args: |
+            GIT_COMMIT=${{ github.sha }}
+            CREATED_TS=${{ fromJSON(steps.meta_system.outputs.json).labels['org.opencontainers.image.created'] }}
+          load: true
+          push: false
+          tags: ${{ env.CI_BASE_IMAGE }}
 
-      - name: Generate artifact attestation
+      - name: Push verified local sys_devel_env
+        id: publish_system
+        env:
+          LOCAL_IMAGE: ${{ env.CI_BASE_IMAGE }}
+          REGISTRY_TAGS: ${{ steps.meta_system.outputs.tags }}
+        run: bash .github/scripts/push-local-image.sh
+
+      - name: Generate sys_devel_env artifact attestation
         uses: actions/attest@v4
         with:
-          subject-name: index.docker.io/is140608/${{ env.IMAGE }}
-          subject-digest: ${{ steps.publish.outputs.digest }}
+          subject-name: index.docker.io/is140608/sys_devel_env
+          subject-digest: ${{ steps.publish_system.outputs.digest }}
           push-to-registry: true
 
-  publish_ide:
-    name: Publish ${{ matrix.image }}
-    needs: publish_system
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - image: codex_ide_env
-            directory: ai_pow_development/codex_ide
-          - image: cursor_ide_env
-            directory: ai_pow_development/cursor_ide
-    env:
-      IMAGE: ${{ matrix.image }}
-      DIRECTORY: ${{ matrix.directory }}
-    steps: *publish_steps
+      - name: Extract metadata for codex_ide_env
+        id: meta_codex
+        uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7
+        with:
+          images: is140608/codex_ide_env
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+          labels: |
+            org.opencontainers.image.created={{date 'YYYY-MM-DD'}}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Build local codex_ide_env
+        uses: docker/build-push-action@3b5e8027fcad23fda98b2e3ac259d8d67585f671
+        with:
+          context: .
+          file: ./ai_pow_development/codex_ide/Dockerfile
+          labels: ${{ steps.meta_codex.outputs.labels }}
+          build-args: |
+            GIT_COMMIT=${{ github.sha }}
+            CREATED_TS=${{ fromJSON(steps.meta_codex.outputs.json).labels['org.opencontainers.image.created'] }}
+            BASE_IMAGE=${{ env.CI_BASE_IMAGE }}
+          load: true
+          push: false
+          tags: local-codex-release:${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Verify local system base for codex_ide_env
+        run: python3 .github/scripts/verify-image-base.py "$CI_BASE_IMAGE" "local-codex-release:${{ github.run_id }}-${{ github.run_attempt }}"
+
+      - name: Push verified local codex_ide_env
+        id: publish_codex
+        env:
+          LOCAL_IMAGE: local-codex-release:${{ github.run_id }}-${{ github.run_attempt }}
+          REGISTRY_TAGS: ${{ steps.meta_codex.outputs.tags }}
+        run: bash .github/scripts/push-local-image.sh
+
+      - name: Generate codex_ide_env artifact attestation
+        uses: actions/attest@v4
+        with:
+          subject-name: index.docker.io/is140608/codex_ide_env
+          subject-digest: ${{ steps.publish_codex.outputs.digest }}
+          push-to-registry: true
+
+      - name: Extract metadata for cursor_ide_env
+        id: meta_cursor
+        uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7
+        with:
+          images: is140608/cursor_ide_env
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+          labels: |
+            org.opencontainers.image.created={{date 'YYYY-MM-DD'}}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Build local cursor_ide_env
+        uses: docker/build-push-action@3b5e8027fcad23fda98b2e3ac259d8d67585f671
+        with:
+          context: .
+          file: ./ai_pow_development/cursor_ide/Dockerfile
+          labels: ${{ steps.meta_cursor.outputs.labels }}
+          build-args: |
+            GIT_COMMIT=${{ github.sha }}
+            CREATED_TS=${{ fromJSON(steps.meta_cursor.outputs.json).labels['org.opencontainers.image.created'] }}
+            BASE_IMAGE=${{ env.CI_BASE_IMAGE }}
+          load: true
+          push: false
+          tags: local-cursor-release:${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Verify local system base for cursor_ide_env
+        run: python3 .github/scripts/verify-image-base.py "$CI_BASE_IMAGE" "local-cursor-release:${{ github.run_id }}-${{ github.run_attempt }}"
+
+      - name: Push verified local cursor_ide_env
+        id: publish_cursor
+        env:
+          LOCAL_IMAGE: local-cursor-release:${{ github.run_id }}-${{ github.run_attempt }}
+          REGISTRY_TAGS: ${{ steps.meta_cursor.outputs.tags }}
+        run: bash .github/scripts/push-local-image.sh
+
+      - name: Generate cursor_ide_env artifact attestation
+        uses: actions/attest@v4
+        with:
+          subject-name: index.docker.io/is140608/cursor_ide_env
+          subject-digest: ${{ steps.publish_cursor.outputs.digest }}
+          push-to-registry: true
+
+      - name: Extract metadata for code_oss_ide_env
+        id: meta_code_oss
+        uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7
+        with:
+          images: is140608/code_oss_ide_env
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+          labels: |
+            org.opencontainers.image.created={{date 'YYYY-MM-DD'}}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Build local code_oss_ide_env
+        uses: docker/build-push-action@3b5e8027fcad23fda98b2e3ac259d8d67585f671
+        with:
+          context: .
+          file: ./ai_pow_development/code_oss_ide/Dockerfile
+          labels: ${{ steps.meta_code_oss.outputs.labels }}
+          build-args: |
+            GIT_COMMIT=${{ github.sha }}
+            CREATED_TS=${{ fromJSON(steps.meta_code_oss.outputs.json).labels['org.opencontainers.image.created'] }}
+            BASE_IMAGE=${{ env.CI_BASE_IMAGE }}
+          load: true
+          push: false
+          tags: local-code_oss-release:${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Verify local system base for code_oss_ide_env
+        run: python3 .github/scripts/verify-image-base.py "$CI_BASE_IMAGE" "local-code_oss-release:${{ github.run_id }}-${{ github.run_attempt }}"
+
+      - name: Push verified local code_oss_ide_env
+        id: publish_code_oss
+        env:
+          LOCAL_IMAGE: local-code_oss-release:${{ github.run_id }}-${{ github.run_attempt }}
+          REGISTRY_TAGS: ${{ steps.meta_code_oss.outputs.tags }}
+        run: bash .github/scripts/push-local-image.sh
+
+      - name: Generate code_oss_ide_env artifact attestation
+        uses: actions/attest@v4
+        with:
+          subject-name: index.docker.io/is140608/code_oss_ide_env
+          subject-digest: ${{ steps.publish_code_oss.outputs.digest }}
+          push-to-registry: true
