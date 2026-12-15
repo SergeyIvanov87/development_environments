@@ -5,6 +5,7 @@ ms-python.python
 ms-pyright.pyright
 charliermarsh.ruff
 Continue.continue
+redhat.vscode-yaml
 ms-python.debugpy
 openai.chatgpt
 Anthropic.claude-code

@@ -127,7 +127,9 @@ jobs:
           # Invoked by the EXIT trap.
           # shellcheck disable=SC2329
           cleanup() {
+            local result=$?
             if [[ -n "$container_id" ]]; then
+              echo "Smoke-test exit code: $result"
               echo "::group::Container state and processes"
               docker inspect --format 'Status={{.State.Status}} Running={{.State.Running}} ExitCode={{.State.ExitCode}} OOMKilled={{.State.OOMKilled}} Error={{.State.Error}}' "$container_id" || true
               docker top "$container_id" || true
@@ -163,11 +165,12 @@ jobs:
             status_output=$(timeout 10s docker exec "$container_id" code --status 2>&1) && status_exit=0 || status_exit=$?
             echo "code --status exit code: $status_exit"
             printf '%s\n' "$status_output"
-            if [[ $status_exit -eq 0 ]] && grep -Fq 'extensionHost' <<< "$status_output"; then
+            if [[ $status_exit -eq 0 ]] && grep -Eq '(^|[[:space:]])extension-host([[:space:]]|$)' <<< "$status_output"; then
               echo "Code OSS and its extension host are running"
+              echo "Review the Code OSS logs below for extension activation errors; host startup alone does not verify extension functionality."
               exit 0
             fi
             sleep 2
           done
-          echo "Code OSS did not start an extension host" >&2
+          echo "Could not confirm an extension-host process in code --status output" >&2
           exit 1

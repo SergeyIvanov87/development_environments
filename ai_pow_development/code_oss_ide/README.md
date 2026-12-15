@@ -44,7 +44,8 @@ All seven requested extensions are installed during the image build:
 | `charliermarsh.ruff` | Python linting and formatting on save |
 | `Continue.continue` | AI inline completion, chat and edits |
 
-`ms-python.debugpy` adds Python debugging. System `clang` (including `clangd`),
+`ms-python.debugpy` adds Python debugging, and `redhat.vscode-yaml` provides
+the YAML schema support used by Continue. System `clang` (including `clangd`),
 LLDB, CMake and Ninja are installed alongside the base image's GCC, Python and
 pytest. Generate `compile_commands.json` for clangd, for example:
 
@@ -142,8 +143,12 @@ or blocking authentication dialog runs during startup.
 
 The pull-request workflow builds the new image without pushing, verifies all
 extensions, compiles/runs a CMake C++ project, runs clangd and a Python test,
-checks config persistence, and starts the actual IDE under Xvfb. Live AI requests
-and interactive authentication require your own credentials and are not CI tests.
+checks config persistence, and starts the actual IDE under Xvfb. The
+extension-host check confirms startup, not successful activation of every
+extension; inspect its logs for compatibility errors. Some extensions may require
+proposed VS Code APIs unavailable in Code OSS, and Codex may need user namespace
+support for its sandbox. Live AI requests and interactive authentication require
+your own credentials and are not CI tests.
 
 To run the headless image checks manually after building:
 
