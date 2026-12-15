@@ -1,8 +1,7 @@
 # Code OSS C++/Python IDE
 
 The open-source build of **Visual Studio Code**, packaged as Arch Linux's `code`
-package, built directly from Arch Linux with the system development tools used by
-the Codex and Cursor images (excluding Geany).
+package, on the same `is140608/sys_devel_env` base as the Codex and Cursor images.
 This is a desktop IDE for Linux X11/XWayland, not a web IDE or Microsoft Visual
 Studio. Use rootless Docker, as with the other images in this repository.
 
@@ -51,7 +50,7 @@ All seven requested extensions are installed during the image build:
 
 `ms-python.debugpy` adds Python debugging, and `redhat.vscode-yaml` provides
 the YAML schema support used by Continue. System `clang` (including `clangd`),
-LLDB, CMake and Ninja are installed alongside GCC, Python and
+LLDB, CMake and Ninja are installed alongside the base image's GCC, Python and
 pytest. Generate `compile_commands.json` for clangd, for example:
 
 ```sh

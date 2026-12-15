@@ -43,9 +43,16 @@ jobs:
         with:
           driver: docker
 
-      - name: Build and verify package archives
+      - name: Build package archive image
+        run: docker build --target build -f "$DIRECTORY/Dockerfile" -t package-check .
+
+      - name: Report package archive image size
+        continue-on-error: true
         run: |
-          docker build --target build -f "$DIRECTORY/Dockerfile" -t package-check .
+          docker image inspect package-check --format 'Package archive image size: {{.Size}} bytes'
+
+      - name: Verify package archives
+        run: |
           docker run --rm package-check bash -ec '
             for package in yay "$1"; do
               for archive in /home/builduser/"$package"-pkgbuild/*.pkg.tar.zst; do
@@ -59,8 +66,19 @@ jobs:
         if: matrix.image != 'sys_devel_env'
         run: docker build -f system_development/Dockerfile -t is140608/sys_devel_env:latest .
 
+      - name: Report local system image size
+        if: matrix.image != 'sys_devel_env'
+        continue-on-error: true
+        run: |
+          docker image inspect is140608/sys_devel_env:latest --format 'System image size: {{.Size}} bytes'
+
       - name: Build final image
         run: docker build -f "$DIRECTORY/Dockerfile" -t "$IMAGE" .
+
+      - name: Report final image size
+        continue-on-error: true
+        run: |
+          docker image inspect "$IMAGE" --format 'Image size: {{.Size}} bytes'
 
       - name: Verify container startup
         run: |
@@ -98,6 +116,14 @@ jobs:
         with:
           driver: docker
 
+      - name: Build local system image
+        run: docker build -f system_development/Dockerfile -t is140608/sys_devel_env:latest .
+
+      - name: Report local system image size
+        continue-on-error: true
+        run: |
+          docker image inspect is140608/sys_devel_env:latest --format 'System image size: {{.Size}} bytes'
+
       - name: Build Code OSS image (no push)
         uses: docker/build-push-action@3b5e8027fcad23fda98b2e3ac259d8d67585f671
         with:
@@ -110,6 +136,7 @@ jobs:
             GIT_COMMIT=${{ github.sha }}
 
       - name: Report Code OSS image size
+        continue-on-error: true
         run: |
           docker image inspect is140608/code_oss_ide_env:ci --format 'Image size: {{.Size}} bytes'
 
