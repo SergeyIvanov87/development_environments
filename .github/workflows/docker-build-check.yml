@@ -98,9 +98,6 @@ jobs:
         with:
           driver: docker
 
-      - name: Build local system image
-        run: docker build -f system_development/Dockerfile -t is140608/sys_devel_env:latest .
-
       - name: Build Code OSS image (no push)
         uses: docker/build-push-action@3b5e8027fcad23fda98b2e3ac259d8d67585f671
         with:
@@ -111,6 +108,10 @@ jobs:
           tags: is140608/code_oss_ide_env:ci
           build-args: |
             GIT_COMMIT=${{ github.sha }}
+
+      - name: Report Code OSS image size
+        run: |
+          docker image inspect is140608/code_oss_ide_env:ci --format 'Image size: {{.Size}} bytes'
 
       - name: Check extensions, configuration and C++/Python tooling
         run: docker run --rm --entrypoint /opt/code-oss/check.sh is140608/code_oss_ide_env:ci
