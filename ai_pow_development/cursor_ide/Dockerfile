@@ -15,7 +15,8 @@ sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/cursor-bi
 pacman -Scc --noconfirm
 EOF
 
-FROM is140608/sys_devel_env:latest AS base
+ARG BASE_IMAGE=is140608/sys_devel_env:latest
+FROM ${BASE_IMAGE} AS base
 
 ENV WORKDIR=/
 

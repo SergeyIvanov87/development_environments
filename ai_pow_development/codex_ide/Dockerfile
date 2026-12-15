@@ -15,7 +15,8 @@ sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/yay.git y
 sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/codex-desktop-linux.git  codex-desktop-linux-pkgbuild && cd codex-desktop-linux-pkgbuild && patch --batch --forward PKGBUILD < /tmp/pinned-deb.patch && makepkg -s --noconfirm'
 EOF
 
-FROM is140608/sys_devel_env:latest AS base
+ARG BASE_IMAGE=is140608/sys_devel_env:latest
+FROM ${BASE_IMAGE} AS base
 
 ENV WORKDIR=/
 
