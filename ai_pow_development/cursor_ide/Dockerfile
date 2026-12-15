@@ -28,7 +28,7 @@ COPY ai_pow_development/cursor_ide/sources/*.sh /
 COPY ai_pow_development/cursor_ide/sources/cursor_extension_list /
 
 RUN <<EOF
-pacman -Syu --noconfirm dbus net-tools
+pacman -Syu --noconfirm dbus net-tools github-cli
 pacman -U --noconfirm  /packages/*.pkg.tar.zst
 rm -r /packages/*.pkg.tar.zst
 rm -rf /var/lib/pacman/sync/* /root/.cache/* /tmp/*

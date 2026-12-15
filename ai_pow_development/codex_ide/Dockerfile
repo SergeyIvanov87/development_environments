@@ -27,7 +27,7 @@ COPY --from=build /home/builduser/codex-desktop-linux-pkgbuild/*pkg.tar.zst  /pa
 COPY ai_pow_development/codex_ide/sources/*.sh /
 
 RUN <<EOF
-pacman -Syu --noconfirm openai-codex dbus
+pacman -Syu --noconfirm openai-codex dbus github-cli
 pacman -U --noconfirm  /packages/*.pkg.tar.zst
 rm -r /packages/*.pkg.tar.zst
 pacman -Scc --noconfirm
