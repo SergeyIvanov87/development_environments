@@ -107,7 +107,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb x11-xserver-utils
-          bash .github/scripts/smoke-ide-launcher.sh "${{ matrix.image }}"
+          # Run the test for the image built in this job.
+          case "${{ matrix.image }}" in
+            sys_devel_env) bash .github/scripts/smoke-sys_devel_env.sh ;;
+            codex_ide_env) bash .github/scripts/smoke-codex_ide_env.sh ;;
+            cursor_ide_env) bash .github/scripts/smoke-cursor_ide_env.sh ;;
+            *) echo "Unknown image: ${{ matrix.image }}" >&2; exit 1 ;;
+          esac
 
   code_oss_build_check:
     name: Check Code OSS image and tooling
