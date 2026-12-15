@@ -128,7 +128,16 @@ jobs:
           # shellcheck disable=SC2329
           cleanup() {
             if [[ -n "$container_id" ]]; then
+              echo "::group::Container state and processes"
+              docker inspect --format 'Status={{.State.Status}} Running={{.State.Running}} ExitCode={{.State.ExitCode}} OOMKilled={{.State.OOMKilled}} Error={{.State.Error}}' "$container_id" || true
+              docker top "$container_id" || true
+              echo "::endgroup::"
+              echo "::group::Container logs"
               docker logs "$container_id" || true
+              echo "::endgroup::"
+              echo "::group::Code OSS log files (last 100 lines each)"
+              docker exec "$container_id" bash -c 'find "$HOME/.config/Code - OSS/logs" -type f -name "*.log" -print -exec tail -n 100 {} \;' || true
+              echo "::endgroup::"
               docker rm -f "$container_id" >/dev/null || true
             fi
             kill "$xvfb_pid" 2>/dev/null || true
@@ -151,7 +160,10 @@ jobs:
           for attempt in {1..30}; do
             echo "Waiting for the Code OSS extension host ($attempt/30)"
             test "$(docker inspect --format '{{.State.Running}}' "$container_id")" = true
-            if timeout 10s docker exec "$container_id" code --status 2>&1 | grep 'extensionHost' >/dev/null; then
+            status_output=$(timeout 10s docker exec "$container_id" code --status 2>&1) && status_exit=0 || status_exit=$?
+            echo "code --status exit code: $status_exit"
+            printf '%s\n' "$status_output"
+            if [[ $status_exit -eq 0 ]] && grep -Fq 'extensionHost' <<< "$status_output"; then
               echo "Code OSS and its extension host are running"
               exit 0
             fi
