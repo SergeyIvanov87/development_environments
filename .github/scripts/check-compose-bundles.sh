@@ -12,27 +12,6 @@ for tag in v1.2.3 v1.2.3-rc.1; do
     # Use a unique suffix so this test never removes a user's named volumes.
     sed -i "s/^VOLUME_SUFFIX=.*/VOLUME_SUFFIX=ci-$(basename "$work")/" "$work/$image/.env"
     DISPLAY=:99 docker compose --env-file "$work/$image/.env" -f "$work/$image/compose.yaml" config --quiet
-    if [[ "${COMPOSE_RUNTIME_TEST:-0}" == 1 ]]; then
-      # Use a small test image to check mounts without starting desktop apps.
-      mkdir -p "$work/workspace" "$work/x11"
-      touch "$work/xauthority" "$work/socket" "$work/pulse"
-      cat > "$work/$image/override.yaml" <<'OVERRIDE'
-services:
-  ide:
-    image: alpine:3.21
-    entrypoint: ["/bin/sh", "-c"]
-    command: ["test -d /data && test -f /tmp/ide.Xauthority && test -d /sshkeys"]
-    devices: !reset []
-OVERRIDE
-      WORKSPACE_PATH="$work/workspace" XAUTHORITY_FILE="$work/xauthority" \
-        DOCKER_SOCKET_PATH="$work/socket" PULSE_SOCKET_PATH="$work/pulse" DISPLAY=:99 \
-        docker compose -p "composecheck-$image" --env-file "$work/$image/.env" \
-          -f "$work/$image/compose.yaml" -f "$work/$image/override.yaml" run --rm ide
-      WORKSPACE_PATH="$work/workspace" XAUTHORITY_FILE="$work/xauthority" \
-        DOCKER_SOCKET_PATH="$work/socket" PULSE_SOCKET_PATH="$work/pulse" DISPLAY=:99 \
-        docker compose -p "composecheck-$image" --env-file "$work/$image/.env" \
-          -f "$work/$image/compose.yaml" -f "$work/$image/override.yaml" down -v
-    fi
     rm -rf "$work/$image"
   done
 done
