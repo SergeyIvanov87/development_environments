@@ -19,6 +19,10 @@ cleanup() {
   result=$?
   if [[ -f "$work/override.yaml" ]]; then
     compose logs --no-color || true
+    if [[ "$result" -ne 0 ]]; then
+      compose exec -T ide bash -c 'find "$HOME/.config/Code - OSS/logs" -type f -name "*.log" -print -exec tail -n 50 {} \;' || true
+      cat "$work/xvfb.log" 2>/dev/null || true
+    fi
     compose down -v --remove-orphans || true
   fi
   [[ -z "$xvfb_pid" ]] || kill "$xvfb_pid" 2>/dev/null || true
@@ -28,10 +32,14 @@ cleanup() {
 }
 trap cleanup EXIT
 mkdir -p "$WORKSPACE_PATH" "$work/ssh"
-touch "$XAUTHORITY_FILE" "$PULSE_SOCKET_PATH"
-chmod 600 "$XAUTHORITY_FILE"
-xauth -f "$XAUTHORITY_FILE" add "$DISPLAY" MIT-MAGIC-COOKIE-1 "$(mcookie)"
-Xvfb "$DISPLAY" -screen 0 1280x800x24 -nolisten tcp -auth "$XAUTHORITY_FILE" >"$work/xvfb.log" 2>&1 &
+# Xvfb uses a host-specific cookie; the container needs a wildcard entry.
+server_auth="$work/server-xauthority"
+touch "$server_auth" "$XAUTHORITY_FILE" "$PULSE_SOCKET_PATH"
+chmod 600 "$server_auth" "$XAUTHORITY_FILE"
+xauth -f "$server_auth" add "$DISPLAY" MIT-MAGIC-COOKIE-1 "$(mcookie)"
+xauth -f "$server_auth" nlist "$DISPLAY" | sed 's/^..../ffff/' | xauth -f "$XAUTHORITY_FILE" nmerge -
+test -s "$XAUTHORITY_FILE"
+Xvfb "$DISPLAY" -screen 0 1280x800x24 -nolisten tcp -auth "$server_auth" >"$work/xvfb.log" 2>&1 &
 xvfb_pid=$!
 for attempt in {1..30}; do
   [[ -S /tmp/.X11-unix/X99 ]] && break
@@ -75,7 +83,12 @@ while (( SECONDS < deadline )); do
     sys_devel_env) grep -Eq '^ *geany([[:space:]]|$)' <<< "$processes" && exit 0 ;;
     codex_ide_env) if grep -Eq '^ *geany([[:space:]]|$)' <<< "$processes" && grep -Eq '^ *ChatGPT[[:space:]]+/opt/codex-desktop/ChatGPT([[:space:]]|$)' <<< "$processes"; then exit 0; fi ;;
     cursor_ide_env) if grep -Eq '^ *geany([[:space:]]|$)' <<< "$processes" && grep -Eiq '^ *(cursor|cursor-bin)([[:space:]]|$)' <<< "$processes"; then exit 0; fi ;;
-    code_oss_ide_env) if timeout 10s docker exec "$container" code --status 2>&1 | grep -Eiq '(^|[[:space:]])(extension-host|extensionHost)([[:space:]]|$)'; then exit 0; fi ;;
+    code_oss_ide_env)
+      status=$(timeout 10s docker exec "$container" code --status 2>&1) || status_exit=$?
+      if grep -Eiq '(^|[[:space:]])(extension-host|extensionHost)([[:space:]]|$)' <<< "$status" && [[ "${status_exit:-0}" == 0 ]]; then exit 0; fi
+      echo "Code OSS status: ${status:-no output}"
+      unset status_exit
+      ;;
   esac
   sleep 3
 done
