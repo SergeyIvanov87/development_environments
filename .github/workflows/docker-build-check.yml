@@ -18,6 +18,16 @@ on:
   workflow_dispatch:
 
 jobs:
+  compose_bundles:
+    name: Validate Compose release bundles
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate release bundles and Compose configuration
+        run: bash .github/scripts/check-compose-bundles.sh
+
   build_check:
     name: Check ${{ matrix.image }}
     runs-on: ubuntu-latest
