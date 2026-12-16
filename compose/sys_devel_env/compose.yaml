@@ -1,0 +1,35 @@
+services:
+  ide:
+    image: is140608/sys_devel_env:${IMAGE_TAG:?Set IMAGE_TAG}
+    environment:
+      DISPLAY: ${DISPLAY:?Set DISPLAY}
+      XAUTHORITY: /tmp/ide.Xauthority
+      PULSE_SERVER: unix:/tmp/pulse-socket
+    devices:
+      - /dev/dri:/dev/dri
+      - /dev/snd:/dev/snd
+    volumes:
+      - type: bind
+        source: ${WORKSPACE_PATH:?Set WORKSPACE_PATH}
+        target: /data
+      - type: bind
+        source: /tmp/.X11-unix
+        target: /tmp/.X11-unix
+      - type: bind
+        source: ${XAUTHORITY_FILE:?Set XAUTHORITY_FILE}
+        target: /tmp/ide.Xauthority
+        read_only: true
+      - type: bind
+        source: ${PULSE_SOCKET_PATH:?Set PULSE_SOCKET_PATH}
+        target: /tmp/pulse-socket
+      - type: volume
+        source: sshkeys
+        target: "/sshkeys"
+      - type: volume
+        source: browser
+        target: "/root/.config/mozilla/firefox"
+volumes:
+  sshkeys:
+    name: sys_devel_env.sshkeys.${VOLUME_SUFFIX:?Set VOLUME_SUFFIX}
+  browser:
+    name: sys_devel_env.browser.${VOLUME_SUFFIX:?Set VOLUME_SUFFIX}

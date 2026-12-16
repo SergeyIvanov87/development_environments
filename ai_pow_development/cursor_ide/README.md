@@ -48,3 +48,10 @@ Missing volumes are created as local bind-backed volumes under
 `WORKSPACE_PATH/../volumes_<container name suffix>/<volume name>`. The workspace
 directory must exist, and Docker must be able to access the host paths. New
 directories are given mode 777, as in the volume setup above.
+
+## Compose release bundle
+
+Download the image's `*-compose.tar.gz` bundle from the matching
+[GitHub release](https://github.com/SergeyIvanov87/development_environments/releases).
+It contains a version-pinned Compose file and setup instructions. Image metadata
+also contains the direct bundle URL in `org.opencontainers.image.compose.bundle`.

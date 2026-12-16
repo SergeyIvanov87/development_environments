@@ -1,0 +1,71 @@
+services:
+  ide:
+    image: is140608/code_oss_ide_env:${IMAGE_TAG:?Set IMAGE_TAG}
+    environment:
+      DISPLAY: ${DISPLAY:?Set DISPLAY}
+      XAUTHORITY: /tmp/ide.Xauthority
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+    init: true
+    shm_size: 256m
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    tmpfs:
+      - /tmp:rw,nosuid,nodev
+    volumes:
+      - type: bind
+        source: ${WORKSPACE_PATH:?Set WORKSPACE_PATH}
+        target: /data
+      - type: bind
+        source: /tmp/.X11-unix
+        target: /tmp/.X11-unix
+      - type: bind
+        source: ${XAUTHORITY_FILE:?Set XAUTHORITY_FILE}
+        target: /tmp/ide.Xauthority
+        read_only: true
+      - type: bind
+        source: ${DOCKER_SOCKET_PATH:?Set DOCKER_SOCKET_PATH}
+        target: /var/run/docker.sock
+      - type: volume
+        source: sshkeys
+        target: "/sshkeys"
+      - type: volume
+        source: settings
+        target: "/root/.config/Code - OSS"
+      - type: volume
+        source: continue
+        target: "/root/.continue"
+      - type: volume
+        source: codex
+        target: "/root/.codex"
+      - type: volume
+        source: claude
+        target: "/root/.claude"
+      - type: volume
+        source: opencode_config
+        target: "/root/.config/opencode"
+      - type: volume
+        source: opencode_data
+        target: "/root/.local/share/opencode"
+      - type: volume
+        source: opencode_state
+        target: "/root/.local/state/opencode"
+    command: ["/data"]
+volumes:
+  sshkeys:
+    name: code_oss_ide_env.sshkeys.${VOLUME_SUFFIX:?Set VOLUME_SUFFIX}
+  settings:
+    name: code_oss_ide_env.settings.${VOLUME_SUFFIX:?Set VOLUME_SUFFIX}
+  continue:
+    name: code_oss_ide_env.continue.${VOLUME_SUFFIX:?Set VOLUME_SUFFIX}
+  codex:
+    name: code_oss_ide_env.codex.${VOLUME_SUFFIX:?Set VOLUME_SUFFIX}
+  claude:
+    name: code_oss_ide_env.claude.${VOLUME_SUFFIX:?Set VOLUME_SUFFIX}
+  opencode_config:
+    name: code_oss_ide_env.opencode_config.${VOLUME_SUFFIX:?Set VOLUME_SUFFIX}
+  opencode_data:
+    name: code_oss_ide_env.opencode_data.${VOLUME_SUFFIX:?Set VOLUME_SUFFIX}
+  opencode_state:
+    name: code_oss_ide_env.opencode_state.${VOLUME_SUFFIX:?Set VOLUME_SUFFIX}

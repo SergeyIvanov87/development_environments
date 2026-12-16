@@ -8,7 +8,7 @@ on:
 
 permissions:
   packages: write
-  contents: read
+  contents: write
   attestations: write
   id-token: write
 
@@ -21,6 +21,14 @@ jobs:
     steps:
       - name: Check out the repo
         uses: actions/checkout@v6
+
+      - name: Create and upload versioned Compose bundles
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          bash .github/scripts/create-compose-bundles.sh "$RELEASE_TAG" "$RUNNER_TEMP/compose-bundles"
+          gh release upload "$RELEASE_TAG" "$RUNNER_TEMP"/compose-bundles/*.tar.gz --clobber
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -45,6 +53,7 @@ jobs:
           labels: |
             org.opencontainers.image.created={{date 'YYYY-MM-DD'}}
             org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.compose.bundle=https://github.com/${{ github.repository }}/releases/download/${{ github.event.release.tag_name }}/sys_devel_env-compose.tar.gz
 
       - name: Build local sys_devel_env
         uses: docker/build-push-action@3b5e8027fcad23fda98b2e3ac259d8d67585f671
@@ -85,6 +94,7 @@ jobs:
           labels: |
             org.opencontainers.image.created={{date 'YYYY-MM-DD'}}
             org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.compose.bundle=https://github.com/${{ github.repository }}/releases/download/${{ github.event.release.tag_name }}/codex_ide_env-compose.tar.gz
 
       - name: Build local codex_ide_env
         uses: docker/build-push-action@3b5e8027fcad23fda98b2e3ac259d8d67585f671
@@ -129,6 +139,7 @@ jobs:
           labels: |
             org.opencontainers.image.created={{date 'YYYY-MM-DD'}}
             org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.compose.bundle=https://github.com/${{ github.repository }}/releases/download/${{ github.event.release.tag_name }}/cursor_ide_env-compose.tar.gz
 
       - name: Build local cursor_ide_env
         uses: docker/build-push-action@3b5e8027fcad23fda98b2e3ac259d8d67585f671
@@ -173,6 +184,7 @@ jobs:
           labels: |
             org.opencontainers.image.created={{date 'YYYY-MM-DD'}}
             org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.compose.bundle=https://github.com/${{ github.repository }}/releases/download/${{ github.event.release.tag_name }}/code_oss_ide_env-compose.tar.gz
 
       - name: Build local code_oss_ide_env
         uses: docker/build-push-action@3b5e8027fcad23fda98b2e3ac259d8d67585f671

@@ -18,6 +18,16 @@ on:
   workflow_dispatch:
 
 jobs:
+  compose_bundles:
+    name: Validate Compose release bundles
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate release bundles and Compose configuration
+        run: bash .github/scripts/check-compose-bundles.sh
+
   build_check:
     name: Check ${{ matrix.image }}
     runs-on: ubuntu-latest
@@ -115,6 +125,11 @@ jobs:
             *) echo "Unknown image: ${{ matrix.image }}" >&2; exit 1 ;;
           esac
 
+      - name: Smoke test Compose with the built image
+        run: |
+          sudo apt-get install -y --no-install-recommends xvfb xauth
+          bash .github/scripts/smoke-compose-image.sh "${{ matrix.image }}"
+
   code_oss_build_check:
     name: Check Code OSS image and tooling
     runs-on: ubuntu-latest
@@ -170,6 +185,12 @@ jobs:
 
       - name: Check extensions, configuration and C++/Python tooling
         run: docker run --rm --entrypoint /opt/code-oss/check.sh is140608/code_oss_ide_env:ci
+
+      - name: Smoke test Compose with the built Code OSS image
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth
+          bash .github/scripts/smoke-compose-image.sh code_oss_ide_env
 
       - name: Test Code OSS starts with an extension host under Xvfb
         shell: bash
