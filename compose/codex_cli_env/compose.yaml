@@ -1,0 +1,15 @@
+services:
+  codex:
+    image: is140608/codex_cli_env:${IMAGE_TAG:?Set IMAGE_TAG}
+    stdin_open: true
+    tty: true
+    volumes:
+      - type: bind
+        source: ${WORKSPACE_PATH:?Set WORKSPACE_PATH}
+        target: /data
+      - type: volume
+        source: codex
+        target: /root/.codex
+volumes:
+  codex:
+    name: codex_cli_env.codex.${VOLUME_SUFFIX:?Set VOLUME_SUFFIX}
