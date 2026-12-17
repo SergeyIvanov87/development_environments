@@ -127,6 +127,51 @@ jobs:
           subject-digest: ${{ steps.publish_codex.outputs.digest }}
           push-to-registry: true
 
+      - name: Extract metadata for codex_cli_env
+        id: meta_codex_cli
+        uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7
+        with:
+          images: is140608/codex_cli_env
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+          labels: |
+            org.opencontainers.image.created={{date 'YYYY-MM-DD'}}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.compose.bundle=https://github.com/${{ github.repository }}/releases/download/${{ github.event.release.tag_name }}/codex_cli_env-compose.tar.gz
+
+      - name: Build local codex_cli_env
+        uses: docker/build-push-action@3b5e8027fcad23fda98b2e3ac259d8d67585f671
+        with:
+          context: .
+          file: ./ai_pow_development/codex_cli/Dockerfile
+          labels: ${{ steps.meta_codex_cli.outputs.labels }}
+          build-args: |
+            GIT_COMMIT=${{ github.sha }}
+            CREATED_TS=${{ fromJSON(steps.meta_codex_cli.outputs.json).labels['org.opencontainers.image.created'] }}
+            BASE_IMAGE=${{ env.CI_BASE_IMAGE }}
+          load: true
+          push: false
+          tags: local-codex-cli-release:${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Verify local system base for codex_cli_env
+        run: python3 .github/scripts/verify-image-base.py "$CI_BASE_IMAGE" "local-codex-cli-release:${{ github.run_id }}-${{ github.run_attempt }}"
+
+      - name: Push verified local codex_cli_env
+        id: publish_codex_cli
+        env:
+          LOCAL_IMAGE: local-codex-cli-release:${{ github.run_id }}-${{ github.run_attempt }}
+          REGISTRY_TAGS: ${{ steps.meta_codex_cli.outputs.tags }}
+        run: bash .github/scripts/push-local-image.sh
+
+      - name: Generate codex_cli_env artifact attestation
+        uses: actions/attest@v4
+        with:
+          subject-name: index.docker.io/is140608/codex_cli_env
+          subject-digest: ${{ steps.publish_codex_cli.outputs.digest }}
+          push-to-registry: true
+
       - name: Extract metadata for cursor_ide_env
         id: meta_cursor
         uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7
