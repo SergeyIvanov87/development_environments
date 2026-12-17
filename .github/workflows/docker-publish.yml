@@ -141,6 +141,17 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.compose.bundle=https://github.com/${{ github.repository }}/releases/download/${{ github.event.release.tag_name }}/codex_cli_env-compose.tar.gz
 
+      - name: Verify codex_cli_env release tag
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REGISTRY_TAGS: ${{ steps.meta_codex_cli.outputs.tags }}
+        run: |
+          expected="is140608/codex_cli_env:${RELEASE_TAG#v}"
+          if ! grep -Fxq -- "$expected" <<< "$REGISTRY_TAGS"; then
+            echo "Missing Docker Hub tag for this release: $expected" >&2
+            exit 1
+          fi
+
       - name: Build local codex_cli_env
         uses: docker/build-push-action@3b5e8027fcad23fda98b2e3ac259d8d67585f671
         with:
