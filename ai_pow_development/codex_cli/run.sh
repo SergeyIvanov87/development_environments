@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -lt 1 || ! -d "$1" ]]; then
+  echo "Usage: $0 <workspace directory> [container name suffix] [volume suffix]" >&2
+  exit 1
+fi
+workspace=$(realpath -- "$1")
+suffix=${2:-$(basename "$workspace")}
+volume_suffix=${3-$suffix}
+if [[ ! "$suffix" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ ]]; then
+  echo "Invalid container name suffix." >&2
+  exit 1
+fi
+source "$(dirname -- "${BASH_SOURCE[0]}")/../volume_helpers.sh"
+prepare_volumes "$workspace" "$suffix" "$volume_suffix" codex_cli_env.codex.data.volume
+exec docker run --rm -it \
+  --mount "type=bind,src=$workspace,dst=/data" \
+  -v "codex_cli_env.codex.data.volume${volume_suffix:+_$volume_suffix}:/root/.codex" \
+  --name "codex_cli_env_$suffix" is140608/codex_cli_env:latest
