@@ -4,7 +4,7 @@ set -euo pipefail
 # Give this test its own container and volumes.
 suffix="ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 container="cursor_ide_env_$suffix"
-ssh_volume="sys_devel_env.sshkeys.volume_$suffix"
+ssh_volume="cursor_ide_env.sshkeys.volume_$suffix"
 work_dir=$(mktemp -d "${RUNNER_TEMP}/ide-smoke.XXXXXX")
 xvfb_pid=
 # Print diagnostics and remove the test resources.
