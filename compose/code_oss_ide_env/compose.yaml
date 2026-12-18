@@ -31,6 +31,9 @@ services:
         source: sshkeys
         target: "/sshkeys"
       - type: volume
+        source: browser
+        target: "/root/.config/mozilla/firefox"
+      - type: volume
         source: settings
         target: "/root/.config/Code - OSS"
       - type: volume
@@ -53,6 +56,8 @@ services:
         target: "/root/.local/state/opencode"
     command: ["/data"]
 volumes:
+  browser:
+    name: code_oss_ide_env.browser.${VOLUME_SUFFIX:?Set VOLUME_SUFFIX}
   sshkeys:
     name: code_oss_ide_env.sshkeys.${VOLUME_SUFFIX:?Set VOLUME_SUFFIX}
   settings:

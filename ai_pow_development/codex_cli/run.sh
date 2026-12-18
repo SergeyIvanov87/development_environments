@@ -13,8 +13,10 @@ if [[ ! "$suffix" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ ]]; then
   exit 1
 fi
 source "$(dirname -- "${BASH_SOURCE[0]}")/../volume_helpers.sh"
-prepare_volumes "$workspace" "$suffix" "$volume_suffix" codex_cli_env.codex.data.volume
+prepare_volumes "$workspace" "$suffix" "$volume_suffix" codex_cli_env.sshkeys.volume codex_cli_env.browser.data.volume codex_cli_env.codex.data.volume
 exec docker run --rm -it \
   --mount "type=bind,src=$workspace,dst=/data" \
+  -v "codex_cli_env.sshkeys.volume${volume_suffix:+_$volume_suffix}:/sshkeys" \
+  -v "codex_cli_env.browser.data.volume${volume_suffix:+_$volume_suffix}:/root/.config/mozilla/firefox" \
   -v "codex_cli_env.codex.data.volume${volume_suffix:+_$volume_suffix}:/root/.codex" \
   --name "codex_cli_env_$suffix" is140608/codex_cli_env:latest

@@ -20,6 +20,6 @@ printf 'compose workspace test\n' > "$WORKSPACE_PATH/marker"
 # Exercise the configured entrypoint, workspace mount, and persistent volume.
 compose run --rm -T --pull never codex --version
 compose run --rm -T --pull never --entrypoint bash codex -ec \
-  'test "$(cat /data/marker)" = "compose workspace test"; echo persisted > /root/.codex/compose-marker'
+  'test "$(cat /data/marker)" = "compose workspace test"; for dir in /root/.codex /sshkeys /root/.config/mozilla/firefox; do echo persisted > "$dir/compose-marker"; done'
 compose run --rm -T --pull never --entrypoint bash codex -ec \
-  'test "$(cat /root/.codex/compose-marker)" = persisted'
+  'for dir in /root/.codex /sshkeys /root/.config/mozilla/firefox; do test "$(cat "$dir/compose-marker")" = persisted; done'

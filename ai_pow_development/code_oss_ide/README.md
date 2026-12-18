@@ -41,7 +41,7 @@ running Midnight Commander. The editor and both terminal commands restart after
 they exit; stop the container to end the session.
 
 The launcher creates named volumes for settings, Continue configuration,
-Codex/Claude/OpenCode state, and SSH keys. By default, these volumes are isolated by the container name suffix. The editor stores secrets with its `basic` password
+Codex/Claude/OpenCode state, SSH keys, and Firefox browser data. By default, these volumes are isolated by the container name suffix. The editor stores secrets with its `basic` password
 store because a desktop keyring is not provided; treat the settings and AI state
 volumes as sensitive. No tokens or model weights are baked into the image.
 

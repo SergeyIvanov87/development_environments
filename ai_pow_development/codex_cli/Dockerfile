@@ -7,7 +7,7 @@ RUN pacman -Syu --noconfirm openai-codex github-cli && \
 
 WORKDIR /data
 EXPOSE 1455
-VOLUME ["/data", "/root/.codex"]
+VOLUME ["/data", "/sshkeys", "/root/.config/mozilla/firefox", "/root/.codex"]
 
 ARG GIT_COMMIT=unknown
 ARG CREATED_TS=unknown

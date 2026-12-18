@@ -34,7 +34,7 @@ command -v xauth >/dev/null || { echo "Install xauth on the host first." >&2; ex
 volume_suffix=${3-$container_suffix}
 source "$(dirname -- "${BASH_SOURCE[0]}")/../volume_helpers.sh"
 prepare_volumes "$workspace_path" "$container_suffix" "$volume_suffix" \
-    code_oss_ide_env.{sshkeys,settings,continue,codex,claude,opencode_config,opencode_data,opencode_state}.volume
+    code_oss_ide_env.{sshkeys,browser.data,settings,continue,codex,claude,opencode_config,opencode_data,opencode_state}.volume
 
 container_name="code_oss_ide_env_${container_suffix}"
 # Keep a private per-container cookie file on persistent host storage. Docker
@@ -80,6 +80,7 @@ container_id=$(docker run -d --init --shm-size=256m \
     --mount "type=bind,src=${workspace_path},dst=/data" \
     --mount "type=bind,src=${docker_socket_path},dst=/var/run/docker.sock" \
     --mount "type=volume,src=code_oss_ide_env.sshkeys.volume${volume_suffix:+_$volume_suffix},dst=/sshkeys" \
+    --mount "type=volume,src=code_oss_ide_env.browser.data.volume${volume_suffix:+_$volume_suffix},dst=/root/.config/mozilla/firefox" \
     --mount "type=volume,src=code_oss_ide_env.settings.volume${volume_suffix:+_$volume_suffix},dst=/root/.config/Code - OSS" \
     --mount "type=volume,src=code_oss_ide_env.continue.volume${volume_suffix:+_$volume_suffix},dst=/root/.continue" \
     --mount "type=volume,src=code_oss_ide_env.codex.volume${volume_suffix:+_$volume_suffix},dst=/root/.codex" \

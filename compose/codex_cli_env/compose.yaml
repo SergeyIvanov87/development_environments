@@ -8,8 +8,18 @@ services:
         source: ${WORKSPACE_PATH:?Set WORKSPACE_PATH}
         target: /data
       - type: volume
+        source: sshkeys
+        target: "/sshkeys"
+      - type: volume
+        source: browser
+        target: "/root/.config/mozilla/firefox"
+      - type: volume
         source: codex
         target: /root/.codex
 volumes:
+  sshkeys:
+    name: codex_cli_env.sshkeys.${VOLUME_SUFFIX:?Set VOLUME_SUFFIX}
+  browser:
+    name: codex_cli_env.browser.${VOLUME_SUFFIX:?Set VOLUME_SUFFIX}
   codex:
     name: codex_cli_env.codex.${VOLUME_SUFFIX:?Set VOLUME_SUFFIX}
