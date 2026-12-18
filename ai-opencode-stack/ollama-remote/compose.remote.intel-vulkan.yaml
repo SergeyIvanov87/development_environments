@@ -1,0 +1,29 @@
+services:
+  ollama:
+    build:
+      context: .
+      dockerfile: ollama-remote/Dockerfile.intel-vulkan
+    image: local/ollama-intel-vulkan:ubuntu24
+    container_name: ollama-remote-intel
+    environment:
+      - OLLAMA_HOST=0.0.0.0:11434
+      - OLLAMA_KEEP_ALIVE=15m
+      - OLLAMA_VULKAN=1
+      - OLLAMA_CONTEXT_LENGTH=${OLLAMA_CONTEXT_LENGTH:-32768}
+      - OLLAMA_KV_CACHE_TYPE=${OLLAMA_KV_CACHE_TYPE:-q8_0}
+      - VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.x86_64.json
+    devices:
+      - "/dev/dri:/dev/dri"
+    group_add:
+      - "video"
+      - "render"
+    volumes:
+      - ollama_models:/root/.ollama
+    ports:
+      # Bind to a specific LAN/VPN/Tailscale IP or 127.0.0.1 over SSH tunnel
+      - "${BIND_IP:-127.0.0.1}:11434:11434"
+    restart: unless-stopped
+
+volumes:
+  ollama_models:
+    name: remote_ollama_models

@@ -1,0 +1,75 @@
+services:
+  litellm:
+    build:
+      context: ./litellm
+      dockerfile: Dockerfile
+      args:
+        USER_ID: ${UID:-1000}
+        GROUP_ID: ${GID:-1000}
+    image: local/litellm-proxy:ubuntu24
+    container_name: litellm-proxy
+    env_file:
+      - .env
+    environment:
+      - CHATGPT_TOKEN_DIR=/app/tokens
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    volumes:
+      # LiteLLM routing configuration
+      - ./litellm/config.yaml:/app/config/config.yaml:ro
+      # Writable volume for ChatGPT auth.json / refreshed tokens
+      - litellm_tokens:/app/tokens
+      # Shared volume for exchanging prompts, diffs, notes, and artifacts
+      - stack_exchange:/data/exchange
+    ports:
+      - "127.0.0.1:4000:4000"
+    networks:
+      - ai_net
+    restart: unless-stopped
+
+  opencode:
+    build:
+      context: ./opencode
+      dockerfile: Dockerfile
+      args:
+        USER_ID: ${UID:-1000}
+        GROUP_ID: ${GID:-1000}
+    image: local/opencode:ubuntu24
+    container_name: opencode-agent
+    depends_on:
+      - litellm
+    stdin_open: true
+    tty: true
+    env_file:
+      - .env
+    environment:
+      - REMOTE_OLLAMA_URL=${REMOTE_OLLAMA_URL:-[http://host.docker.internal:11434](http://host.docker.internal:11434)}
+      - LITELLM_BASE_URL=http://litellm:4000/v1
+    volumes:
+      # Target project directory on the Arch Linux host
+      - ${PROJECT_DIR:-.}:/workspace
+      # Persistent OpenCode configuration
+      - opencode_config:/home/devuser/.config/opencode
+      # Persistent OpenCode session data, cache, and auth state
+      - opencode_data:/home/devuser/.local/share/opencode
+      # Shared volume for exchanging prompts, diffs, notes, and artifacts
+      - stack_exchange:/data/exchange
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - ai_net
+    restart: unless-stopped
+
+networks:
+  ai_net:
+    name: ai_stack_net
+
+volumes:
+  litellm_tokens:
+    name: ai_stack_litellm_tokens
+  opencode_config:
+    name: ai_stack_opencode_config
+  opencode_data:
+    name: ai_stack_opencode_data
+  stack_exchange:
+    name: ai_stack_exchange

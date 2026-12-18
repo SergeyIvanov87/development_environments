@@ -1,0 +1,21 @@
+# syntax=docker/dockerfile:1.7
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    OLLAMA_HOST=0.0.0.0:11434 \
+    OLLAMA_KEEP_ALIVE=15m
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Ollama (verify current release/install script before building)
+RUN curl -fsSL [https://ollama.com/install.sh](https://ollama.com/install.sh) | sh
+
+EXPOSE 11434
+
+# Model weights are persisted in a volume mounted at /root/.ollama
+VOLUME ["/root/.ollama"]
+
+ENTRYPOINT ["ollama", "serve"]
