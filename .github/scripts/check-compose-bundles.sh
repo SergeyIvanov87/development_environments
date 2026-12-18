@@ -4,7 +4,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 for tag in v1.2.3 v1.2.3-rc.1; do
   bash .github/scripts/create-compose-bundles.sh "$tag" "$work/bundles"
-  for image in sys_devel_env codex_ide_env cursor_ide_env code_oss_ide_env; do
+  for image in sys_devel_env codex_ide_env codex_cli_env cursor_ide_env code_oss_ide_env; do
     mkdir -p "$work/$image"
     tar -xzf "$work/bundles/$image-compose.tar.gz" -C "$work/$image"
     grep -Fx "IMAGE_TAG=${tag#v}" "$work/$image/.env.example"

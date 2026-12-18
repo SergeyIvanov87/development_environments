@@ -45,7 +45,7 @@ LABEL org.opencontainers.image.title="Code OSS C++/Python development environmen
 
 # As in the other desktop images, root is intended for use with rootless Docker.
 # Keep bundled extensions in the image so new releases do not reuse stale copies.
-VOLUME ["/data", "/sshkeys", "/root/.config/Code - OSS", "/root/.continue", "/root/.codex", "/root/.claude", "/root/.config/opencode", "/root/.local/share/opencode", "/root/.local/state/opencode"]
+VOLUME ["/data", "/sshkeys", "/root/.config/mozilla/firefox", "/root/.config/Code - OSS", "/root/.continue", "/root/.codex", "/root/.claude", "/root/.config/opencode", "/root/.local/share/opencode", "/root/.local/state/opencode"]
 
 ENTRYPOINT ["/opt/code-oss/init.sh"]
 CMD ["/data"]

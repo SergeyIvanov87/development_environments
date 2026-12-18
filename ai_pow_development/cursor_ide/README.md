@@ -55,3 +55,5 @@ Download the image's `*-compose.tar.gz` bundle from the matching
 [GitHub release](https://github.com/SergeyIvanov87/development_environments/releases).
 It contains a version-pinned Compose file and setup instructions. Image metadata
 also contains the direct bundle URL in `org.opencontainers.image.compose.bundle`.
+
+The launcher now uses `cursor_ide_env.sshkeys.volume` (with the selected suffix) instead of `sys_devel_env.sshkeys.volume`. Existing keys in the old volume are not copied automatically; move or reuse them deliberately if needed.

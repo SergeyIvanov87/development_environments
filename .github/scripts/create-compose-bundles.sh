@@ -13,7 +13,7 @@ mkdir -p "$output_dir"
 output_dir=$(realpath "$output_dir")
 staging=$(mktemp -d)
 trap 'rm -rf "$staging"' EXIT
-for image in sys_devel_env codex_ide_env cursor_ide_env code_oss_ide_env; do
+for image in sys_devel_env codex_ide_env codex_cli_env cursor_ide_env code_oss_ide_env; do
   mkdir -p "$staging/$image"
   cp "compose/$image/compose.yaml" "compose/$image/README.md" "$staging/$image/"
   sed "s/^IMAGE_TAG=.*/IMAGE_TAG=$image_tag/" "compose/$image/.env.example" > "$staging/$image/.env.example"

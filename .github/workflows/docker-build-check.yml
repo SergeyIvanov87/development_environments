@@ -130,6 +130,37 @@ jobs:
           sudo apt-get install -y --no-install-recommends xvfb xauth
           bash .github/scripts/smoke-compose-image.sh "${{ matrix.image }}"
 
+  codex_cli_build_check:
+    name: Check Codex CLI image
+    runs-on: ubuntu-latest
+    env:
+      CI_BASE_IMAGE: local-system-ci:${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker
+      - name: Check launcher syntax
+        run: bash -n ai_pow_development/codex_cli/run.sh
+      - name: Build local system image
+        run: docker build -f system_development/Dockerfile -t "$CI_BASE_IMAGE" .
+      - name: Report local system image metrics
+        continue-on-error: true
+        run: bash .github/scripts/report-image-metrics.sh "$CI_BASE_IMAGE"
+      - name: Build Codex CLI image
+        run: docker build -f ai_pow_development/codex_cli/Dockerfile --build-arg "BASE_IMAGE=$CI_BASE_IMAGE" -t is140608/codex_cli_env:ci .
+      - name: Report Codex CLI image metrics
+        continue-on-error: true
+        run: bash .github/scripts/report-image-metrics.sh is140608/codex_cli_env:ci
+      - name: Verify base and installed tools
+        run: |
+          python3 .github/scripts/verify-image-base.py "$CI_BASE_IMAGE" is140608/codex_cli_env:ci
+          docker run --rm --entrypoint bash is140608/codex_cli_env:ci -ec 'codex --version; gh --version; ! pacman -Q codex-desktop-linux'
+      - name: Verify default entrypoint
+        run: docker run --rm is140608/codex_cli_env:ci --version
+      - name: Smoke test Compose with the built Codex CLI image
+        run: bash .github/scripts/smoke-codex-cli-compose.sh
+
   code_oss_build_check:
     name: Check Code OSS image and tooling
     runs-on: ubuntu-latest

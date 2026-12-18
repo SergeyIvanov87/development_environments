@@ -33,3 +33,5 @@ over the host Docker daemon. Remote TCP and SSH endpoints cannot be mounted.
 The optional host variables `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, and
 `CLAUDE_CODE_OAUTH_TOKEN` are forwarded if set. The container maps
 `host.docker.internal` for the configured Ollama endpoint.
+
+Firefox browser data is stored in the named browser volume and persists between sessions using the same volume suffix.
