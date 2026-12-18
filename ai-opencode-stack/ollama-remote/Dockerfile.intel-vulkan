@@ -1,0 +1,28 @@
+# syntax=docker/dockerfile:1.7
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    OLLAMA_HOST=0.0.0.0:11434 \
+    OLLAMA_VULKAN=1 \
+    VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.x86_64.json
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    wget \
+    mesa-vulkan-drivers \
+    libvulkan1 \
+    vulkan-tools \
+    ocl-icd-libopencl1 \
+    intel-opencl-icd \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Ollama (verify Vulkan backend support for your Ollama build and Intel GPU)
+RUN curl -fsSL [https://ollama.com/install.sh](https://ollama.com/install.sh) | sh
+
+EXPOSE 11434
+
+# Model weights are persisted in a volume mounted at /root/.ollama
+VOLUME ["/root/.ollama"]
+
+ENTRYPOINT ["ollama", "serve"]
