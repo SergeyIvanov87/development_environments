@@ -1,34 +1,35 @@
-FROM archlinux@sha256:7ce4d7b3fadf988721f261c0905557907eaa30f6edc3ada279b0515cdfe567bc AS build
+# syntax=docker/dockerfile:1
+FROM archlinux@sha256:41533ff3bb032b592d715e3b9cb77853bb2135778af096eb618cec6e80eac08c AS build
 
 ENV WORKDIR=/
 
 WORKDIR $WORKDIR
 
 RUN <<EOF
+set -eu
 pacman -Syu --noconfirm git base-devel fakeroot sudo go
+sed -i '/^OPTIONS=/ s/ debug\b/ !debug/' /etc/makepkg.conf
+grep -q ' !debug' /etc/makepkg.conf
 useradd builduser -m
 passwd -d builduser
 printf 'builduser ALL=(ALL) ALL\n' | tee -a /etc/sudoers
-sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/yay.git yay-pkgbuild && cd yay-pkgbuild && makepkg -s --noconfirm'
-sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/act-git.git act-git-pkgbuild && cd act-git-pkgbuild && makepkg -s --noconfirm'
+sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/yay.git yay-pkgbuild && cd yay-pkgbuild && makepkg -sc --noconfirm'
+sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/act-git.git act-git-pkgbuild && cd act-git-pkgbuild && makepkg -sc --noconfirm'
+pacman -Scc --noconfirm
 EOF
 
 
 
-FROM archlinux@sha256:ff410a88e200b133e577f5730b7bfa324e26a333075ee056bf45e911c6ac5671 AS base
+FROM archlinux@sha256:41533ff3bb032b592d715e3b9cb77853bb2135778af096eb618cec6e80eac08c AS base
 
 ENV WORKDIR=/
 WORKDIR $WORKDIR
 
-RUN mkdir /packages
-COPY --from=build /home/builduser/yay-pkgbuild/*pkg.tar.zst  /packages/
-COPY --from=build /home/builduser/act-git-pkgbuild/*pkg.tar.zst  /packages/
-
-RUN <<EOF
+RUN --mount=type=bind,from=build,source=/home/builduser,target=/mnt/build <<EOF
+set -eu
 pacman -Syu --noconfirm
 pacman -S --noconfirm --needed geany geany-plugins nano mc kitty diffutils gcc gdb python python-pip python-black python-pylint python-pytest patch git tmuxp openssh strace firefox less sudo xdg-utils xdg-desktop-portal net-tools dbus base-devel fakeroot
-pacman -U --noconfirm  /packages/*.pkg.tar.zst
-rm -r /packages/*.pkg.tar.zst
+pacman -U --noconfirm /mnt/build/yay-pkgbuild/*.pkg.tar.zst /mnt/build/act-git-pkgbuild/*.pkg.tar.zst
 pacman -Scc --noconfirm
 rm -rf /var/lib/pacman/sync/* /root/.cache/* /tmp/* /var/tmp/*
 EOF

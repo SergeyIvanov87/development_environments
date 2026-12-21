@@ -31,7 +31,11 @@ EOF
 RUN <<'EOF'
 set -eu
 /opt/code-oss/install_extensions.sh
-rm -rf /root/.cache/* /tmp/* "${CODE_OSS_USER_DATA_DIR}/logs"
+rm -rf /root/.cache/* /tmp/* \
+    "${CODE_OSS_USER_DATA_DIR}/logs" \
+    "${CODE_OSS_USER_DATA_DIR}/CachedExtensionVSIXs" \
+    "${CODE_OSS_USER_DATA_DIR}/CachedData" \
+    "${CODE_OSS_USER_DATA_DIR}/CachedProfilesData"
 EOF
 
 ARG GIT_COMMIT=unknown

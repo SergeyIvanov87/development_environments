@@ -65,12 +65,26 @@ jobs:
       - name: Verify package archives
         run: |
           docker run --rm package-check bash -ec '
-            for package in yay "$1"; do
-              for archive in /home/builduser/"$package"-pkgbuild/*.pkg.tar.zst; do
+            packages=("$2")
+            if [[ "$1" == "sys_devel_env" ]]; then
+              packages=(yay "${packages[@]}")
+            fi
+            for package in "${packages[@]}"; do
+              shopt -s nullglob
+              archives=(/home/builduser/"$package"-pkgbuild/*.pkg.tar.zst)
+              if (( ${#archives[@]} == 0 )); then
+                echo "No package archive found for $package" >&2
+                exit 1
+              fi
+              for archive in "${archives[@]}"; do
+                if [[ "$archive" == *-debug-*.pkg.tar.zst ]]; then
+                  echo "Unexpected debug package archive: $archive" >&2
+                  exit 1
+                fi
                 pacman -Qp "$archive"
               done
             done
-          ' bash "${{ matrix.package }}"
+          ' bash "${{ matrix.image }}" "${{ matrix.package }}"
 
       # Each runner has its own Docker daemon. Test against the PR base image.
       - name: Build local system image for IDE
