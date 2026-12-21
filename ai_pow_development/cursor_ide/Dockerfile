@@ -1,37 +1,40 @@
+# syntax=docker/dockerfile:1
 ARG BASE_IMAGE=is140608/sys_devel_env:latest
 
-FROM archlinux@sha256:7ce4d7b3fadf988721f261c0905557907eaa30f6edc3ada279b0515cdfe567bc AS build
+FROM archlinux@sha256:41533ff3bb032b592d715e3b9cb77853bb2135778af096eb618cec6e80eac08c AS build
 
 ENV WORKDIR=/
 
 WORKDIR $WORKDIR
 
 RUN <<EOF
+set -eu
 pacman -Syu --noconfirm git base-devel sudo fakeroot
+sed -i '/^OPTIONS=/ s/ debug\b/ !debug/' /etc/makepkg.conf
+# Check exact tokens in the active options, ignoring comments.
+bash -ec 'source /etc/makepkg.conf; [[ " ${OPTIONS[*]} " == *" !debug "* && " ${OPTIONS[*]} " != *" debug "* ]]'
 
 useradd builduser -m # Create the builduser
 passwd -d builduser # Delete the buildusers password
 printf 'builduser ALL=(ALL) ALL\n' | tee -a /etc/sudoers
-sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/yay.git yay-pkgbuild && cd yay-pkgbuild && makepkg -s --noconfirm'
-sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/cursor-bin.git  cursor-pkgbuild && cd cursor-pkgbuild && makepkg -s --noconfirm'
+sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/cursor-bin.git cursor-pkgbuild && cd cursor-pkgbuild && makepkg -sc --noconfirm'
 pacman -Scc --noconfirm
+rm -rf /var/cache/pacman/pkg/* /var/lib/pacman/sync/*
 EOF
 
 FROM ${BASE_IMAGE} AS base
 
 ENV WORKDIR=/
 
-RUN mkdir -p /packages
-COPY --from=build /home/builduser/yay-pkgbuild/*pkg.tar.zst  /packages/
-COPY --from=build /home/builduser/cursor-pkgbuild/*pkg.tar.zst  /packages/
 COPY ai_pow_development/cursor_ide/sources/*.sh /
 COPY ai_pow_development/cursor_ide/sources/cursor_extension_list /
 
-RUN <<EOF
-pacman -Syu --noconfirm dbus net-tools github-cli
-pacman -U --noconfirm  /packages/*.pkg.tar.zst
-rm -r /packages/*.pkg.tar.zst
-rm -rf /var/lib/pacman/sync/* /root/.cache/* /tmp/*
+RUN --mount=type=bind,from=build,source=/home/builduser/cursor-pkgbuild,target=/mnt/build <<EOF
+set -eu
+pacman -Syu --noconfirm --needed github-cli
+pacman -U --noconfirm /mnt/build/*.pkg.tar.zst
+pacman -Scc --noconfirm
+rm -rf /var/cache/pacman/pkg/* /var/lib/pacman/sync/* /root/.cache/* /tmp/*
 EOF
 
 # In rootless docker mode the default `root` is the user of a host machine who launches the docker image

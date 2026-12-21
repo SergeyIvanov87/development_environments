@@ -1,6 +1,7 @@
+# syntax=docker/dockerfile:1
 ARG BASE_IMAGE=is140608/sys_devel_env:latest
 
-FROM archlinux@sha256:7ce4d7b3fadf988721f261c0905557907eaa30f6edc3ada279b0515cdfe567bc AS build
+FROM archlinux@sha256:41533ff3bb032b592d715e3b9cb77853bb2135778af096eb618cec6e80eac08c AS build
 
 ENV WORKDIR=/
 
@@ -9,29 +10,31 @@ WORKDIR $WORKDIR
 COPY ai_pow_development/codex_ide/pinned-deb.patch /tmp/
 
 RUN <<EOF
+set -eu
 pacman -Syu --noconfirm git base-devel fakeroot sudo
+sed -i '/^OPTIONS=/ s/ debug\b/ !debug/' /etc/makepkg.conf
+# Check exact tokens in the active options, ignoring comments.
+bash -ec 'source /etc/makepkg.conf; [[ " ${OPTIONS[*]} " == *" !debug "* && " ${OPTIONS[*]} " != *" debug "* ]]'
 useradd builduser -m
 passwd -d builduser
 printf 'builduser ALL=(ALL) ALL\n' | tee -a /etc/sudoers
-sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/yay.git yay-pkgbuild && cd yay-pkgbuild && makepkg -s --noconfirm'
-sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/codex-desktop-linux.git  codex-desktop-linux-pkgbuild && cd codex-desktop-linux-pkgbuild && patch --batch --forward PKGBUILD < /tmp/pinned-deb.patch && makepkg -s --noconfirm'
+sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/codex-desktop-linux.git codex-desktop-linux-pkgbuild && cd codex-desktop-linux-pkgbuild && patch --batch --forward PKGBUILD < /tmp/pinned-deb.patch && makepkg -sc --noconfirm'
+pacman -Scc --noconfirm
+rm -rf /var/cache/pacman/pkg/* /var/lib/pacman/sync/*
 EOF
 
 FROM ${BASE_IMAGE} AS base
 
 ENV WORKDIR=/
 
-RUN mkdir -p /packages
-COPY --from=build /home/builduser/yay-pkgbuild/*pkg.tar.zst  /packages/
-COPY --from=build /home/builduser/codex-desktop-linux-pkgbuild/*pkg.tar.zst  /packages/
 COPY ai_pow_development/codex_ide/sources/*.sh /
 
-RUN <<EOF
-pacman -Syu --noconfirm openai-codex dbus github-cli
-pacman -U --noconfirm  /packages/*.pkg.tar.zst
-rm -r /packages/*.pkg.tar.zst
+RUN --mount=type=bind,from=build,source=/home/builduser/codex-desktop-linux-pkgbuild,target=/mnt/build <<EOF
+set -eu
+pacman -Syu --noconfirm --needed openai-codex github-cli
+pacman -U --noconfirm /mnt/build/*.pkg.tar.zst
 pacman -Scc --noconfirm
-rm -rf /var/lib/pacman/sync/* /root/.cache/* /tmp/*
+rm -rf /var/cache/pacman/pkg/* /var/lib/pacman/sync/* /root/.cache/* /tmp/*
 EOF
 
 # In rootless docker mode the default `root` is the user of a host machine who launches the docker image

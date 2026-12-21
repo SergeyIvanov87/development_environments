@@ -37,13 +37,13 @@ jobs:
         include:
           - image: sys_devel_env
             directory: system_development
-            package: act-git
+            packages: yay act-git
           - image: codex_ide_env
             directory: ai_pow_development/codex_ide
-            package: codex-desktop-linux
+            packages: codex-desktop-linux
           - image: cursor_ide_env
             directory: ai_pow_development/cursor_ide
-            package: cursor
+            packages: cursor-bin
     env:
       IMAGE: is140608/${{ matrix.image }}:latest
       DIRECTORY: ${{ matrix.directory }}
@@ -63,14 +63,7 @@ jobs:
           bash .github/scripts/report-image-metrics.sh package-check
 
       - name: Verify package archives
-        run: |
-          docker run --rm package-check bash -ec '
-            for package in yay "$1"; do
-              for archive in /home/builduser/"$package"-pkgbuild/*.pkg.tar.zst; do
-                pacman -Qp "$archive"
-              done
-            done
-          ' bash "${{ matrix.package }}"
+        run: docker run --rm -i package-check bash -s -- ${{ matrix.packages }} < .github/scripts/verify-package-archives.sh
 
       # Each runner has its own Docker daemon. Test against the PR base image.
       - name: Build local system image for IDE
@@ -94,6 +87,9 @@ jobs:
       - name: Verify the local system image is the base
         if: matrix.image != 'sys_devel_env'
         run: python3 .github/scripts/verify-image-base.py "$CI_BASE_IMAGE" "$IMAGE"
+
+      - name: Verify runtime packages after upgrades
+        run: docker run --rm -i --entrypoint bash "$IMAGE" -s < .github/scripts/verify-runtime-packages.sh
 
       - name: Report final image metrics
         continue-on-error: true
@@ -149,6 +145,9 @@ jobs:
         run: bash .github/scripts/report-image-metrics.sh "$CI_BASE_IMAGE"
       - name: Build Codex CLI image
         run: docker build -f ai_pow_development/codex_cli/Dockerfile --build-arg "BASE_IMAGE=$CI_BASE_IMAGE" -t is140608/codex_cli_env:ci .
+      - name: Verify runtime packages after upgrades
+        run: docker run --rm -i --entrypoint bash is140608/codex_cli_env:ci -s < .github/scripts/verify-runtime-packages.sh
+
       - name: Report Codex CLI image metrics
         continue-on-error: true
         run: bash .github/scripts/report-image-metrics.sh is140608/codex_cli_env:ci
@@ -175,6 +174,7 @@ jobs:
 
       - name: Check shell scripts and settings
         run: |
+          bash .github/scripts/test-extension-installer.sh
           bash -n ai_pow_development/code_oss_ide/run.sh
           for script in ai_pow_development/code_oss_ide/sources/*.sh; do
             bash -n "$script"
@@ -209,10 +209,16 @@ jobs:
       - name: Verify the local system image is the base
         run: python3 .github/scripts/verify-image-base.py "$CI_BASE_IMAGE" is140608/code_oss_ide_env:ci
 
+      - name: Verify runtime packages after upgrades
+        run: docker run --rm -i --entrypoint bash is140608/code_oss_ide_env:ci -s < .github/scripts/verify-runtime-packages.sh
+
       - name: Report Code OSS image metrics
         continue-on-error: true
         run: |
           bash .github/scripts/report-image-metrics.sh is140608/code_oss_ide_env:ci
+
+      - name: Verify extensions offline after cache cleanup
+        run: docker run --rm --network none --entrypoint /opt/code-oss/verify_extensions.sh is140608/code_oss_ide_env:ci
 
       - name: Check extensions, configuration and C++/Python tooling
         run: docker run --rm --entrypoint /opt/code-oss/check.sh is140608/code_oss_ide_env:ci

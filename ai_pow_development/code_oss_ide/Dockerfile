@@ -14,7 +14,7 @@ RUN <<'EOF'
 set -eu
 pacman -Syu --noconfirm --needed code clang lldb cmake ninja dbus github-cli opencode
 pacman -Scc --noconfirm
-rm -rf /var/lib/pacman/sync/* /root/.cache/* /tmp/*
+rm -rf /var/cache/pacman/pkg/* /var/lib/pacman/sync/* /root/.cache/* /tmp/*
 EOF
 
 COPY ai_pow_development/code_oss_ide/sources/ /opt/code-oss/
@@ -31,7 +31,11 @@ EOF
 RUN <<'EOF'
 set -eu
 /opt/code-oss/install_extensions.sh
-rm -rf /root/.cache/* /tmp/* "${CODE_OSS_USER_DATA_DIR}/logs"
+rm -rf /root/.cache/* /tmp/* \
+    "${CODE_OSS_USER_DATA_DIR}/logs" \
+    "${CODE_OSS_USER_DATA_DIR}/CachedExtensionVSIXs" \
+    "${CODE_OSS_USER_DATA_DIR}/CachedData" \
+    "${CODE_OSS_USER_DATA_DIR}/CachedProfilesData"
 EOF
 
 ARG GIT_COMMIT=unknown

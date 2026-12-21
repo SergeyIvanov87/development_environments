@@ -7,3 +7,5 @@ When adding a development container image, read `.agents/skills/build-container/
 - System development base: `.agents/skills/maintain-system-development/SKILL.md`
 
 Adapt the guidance to the user's request and current repository conventions.
+
+For container size changes, follow `.agents/skills/image-size-optimization/SKILL.md` alongside the applicable image guidance.
