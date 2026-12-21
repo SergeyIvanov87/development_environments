@@ -14,7 +14,7 @@ RUN <<'EOF'
 set -eu
 pacman -Syu --noconfirm --needed code clang lldb cmake ninja dbus github-cli opencode
 pacman -Scc --noconfirm
-rm -rf /var/lib/pacman/sync/* /root/.cache/* /tmp/*
+rm -rf /var/cache/pacman/pkg/* /var/lib/pacman/sync/* /root/.cache/* /tmp/*
 EOF
 
 COPY ai_pow_development/code_oss_ide/sources/ /opt/code-oss/

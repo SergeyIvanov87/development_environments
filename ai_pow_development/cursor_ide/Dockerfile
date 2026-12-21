@@ -18,6 +18,7 @@ passwd -d builduser # Delete the buildusers password
 printf 'builduser ALL=(ALL) ALL\n' | tee -a /etc/sudoers
 sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/cursor-bin.git cursor-pkgbuild && cd cursor-pkgbuild && makepkg -sc --noconfirm'
 pacman -Scc --noconfirm
+rm -rf /var/cache/pacman/pkg/* /var/lib/pacman/sync/*
 EOF
 
 FROM ${BASE_IMAGE} AS base
@@ -32,7 +33,7 @@ set -eu
 pacman -Syu --noconfirm --needed github-cli
 pacman -U --noconfirm /mnt/build/*.pkg.tar.zst
 pacman -Scc --noconfirm
-rm -rf /var/lib/pacman/sync/* /root/.cache/* /tmp/*
+rm -rf /var/cache/pacman/pkg/* /var/lib/pacman/sync/* /root/.cache/* /tmp/*
 EOF
 
 # In rootless docker mode the default `root` is the user of a host machine who launches the docker image

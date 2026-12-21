@@ -16,6 +16,7 @@ printf 'builduser ALL=(ALL) ALL\n' | tee -a /etc/sudoers
 sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/yay.git yay-pkgbuild && cd yay-pkgbuild && makepkg -sc --noconfirm'
 sudo -u builduser bash -c 'cd ~ && git clone https://aur.archlinux.org/act-git.git act-git-pkgbuild && cd act-git-pkgbuild && makepkg -sc --noconfirm'
 pacman -Scc --noconfirm
+rm -rf /var/cache/pacman/pkg/* /var/lib/pacman/sync/*
 EOF
 
 
@@ -31,7 +32,7 @@ pacman -Syu --noconfirm
 pacman -S --noconfirm --needed geany geany-plugins nano mc kitty diffutils gcc gdb python python-pip python-black python-pylint python-pytest patch git tmuxp openssh strace firefox less sudo xdg-utils xdg-desktop-portal net-tools dbus base-devel fakeroot
 pacman -U --noconfirm /mnt/build/yay-pkgbuild/*.pkg.tar.zst /mnt/build/act-git-pkgbuild/*.pkg.tar.zst
 pacman -Scc --noconfirm
-rm -rf /var/lib/pacman/sync/* /root/.cache/* /tmp/* /var/tmp/*
+rm -rf /var/cache/pacman/pkg/* /var/lib/pacman/sync/* /root/.cache/* /tmp/* /var/tmp/*
 EOF
 
 COPY system_development/sources/patches /patches

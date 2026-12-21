@@ -3,7 +3,7 @@ FROM ${BASE_IMAGE}
 
 RUN pacman -Syu --noconfirm openai-codex github-cli && \
     pacman -Scc --noconfirm && \
-    rm -rf /var/lib/pacman/sync/* /root/.cache/* /tmp/*
+    rm -rf /var/cache/pacman/pkg/* /var/lib/pacman/sync/* /root/.cache/* /tmp/*
 
 WORKDIR /data
 EXPOSE 1455
