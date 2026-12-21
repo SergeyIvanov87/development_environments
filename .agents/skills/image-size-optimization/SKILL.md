@@ -7,7 +7,11 @@ description: Reduce container image size and builder disk usage while preserving
 
 ## Establish a baseline
 
-Build the original and candidate revisions for the same platform with comparable repository snapshots. Record the base digest, package versions, installed components, image size, largest layers, and builder disk usage. Use docker history --no-trunc and the repository's metrics scripts. Distinguish shared layers, compressed transfer size, unpacked image size and temporary builder storage. Identify required commands, offline behavior, debugging needs, startup paths and persistent data before removing anything.
+Use the latest CI results for the `main` branch as the baseline. Link to the run and match the candidate to the same image, platform and build stage. Do not rebuild the old image to obtain baseline metrics.
+
+If the baseline is inaccessible, missing or incompatible, explain why and explicitly state “I did not compare the before-and-after image metrics.” For a partial comparison, name the images or measurements you could not compare. Report available candidate measurements separately and avoid estimating savings.
+
+Record the available base digest, package versions, installed components, image size, largest layers, and builder disk usage. Use docker history --no-trunc and the repository's metrics scripts. Distinguish shared layers, compressed transfer size, unpacked image size and temporary builder storage. Identify required commands, offline behavior, debugging needs, startup paths and persistent data before removing anything.
 
 ## Reduce stored bytes
 
@@ -25,4 +29,4 @@ Build the original and candidate revisions for the same platform with comparable
 - Use named verification arrays. Comment the purpose before each loop and explain mappings and special cases inside. Match the expected archive count and package metadata per builder. Reject missing, duplicate, unexpected, unreadable and debug outputs. Account for intentional split packages and directory aliases.
 - Run inherited executables after the last upgrade in every final image. Package presence alone misses shared-library failures. Exercise both fresh and supported published parents when they can differ.
 - Verify installed components after cleanup with networking disabled. Separately test activation, startup, launchers, Compose and persistence as applicable. Keep verification tools outside shipped layers.
-- Compare before and after metrics, investigate unexplained package changes, and report failed or untested scenarios. Keep size reporting separate from mandatory functional checks. Update maintenance guidance when build or inheritance assumptions change.
+- Compare matching metrics when available, investigate unexplained package changes, and report failed or untested scenarios. Keep size reporting separate from mandatory functional checks. Update maintenance guidance when build or inheritance assumptions change.
