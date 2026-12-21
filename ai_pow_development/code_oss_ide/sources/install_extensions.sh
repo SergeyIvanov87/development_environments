@@ -2,7 +2,15 @@
 set -euo pipefail
 
 sources_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-installed_extensions=$(code --list-extensions --show-versions | tr '[:upper:]' '[:lower:]')
+# Enumeration only avoids redundant installs. Discard partial or stale results on failure.
+refresh_extensions() {
+    if ! installed_extensions=$(code --list-extensions --show-versions | tr '[:upper:]' '[:lower:]'); then
+        echo "Cannot list extensions, continuing with normal installation" >&2
+        installed_extensions=""
+    fi
+}
+
+refresh_extensions
 while IFS= read -r extension || [[ -n "$extension" ]]; do
     [[ -z "$extension" || "$extension" == \#* ]] && continue
     # A trailing @ means latest, just like an entry without @.
@@ -15,7 +23,7 @@ while IFS= read -r extension || [[ -n "$extension" ]]; do
     for attempt in 1 2 3; do
         if code --install-extension "$extension_spec" --force; then
             installed_ok=true
-            installed_extensions=$(code --list-extensions --show-versions | tr '[:upper:]' '[:lower:]')
+            refresh_extensions
             break
         fi
         echo "Install failed for $extension (attempt $attempt/3)" >&2

@@ -13,7 +13,8 @@ RUN <<EOF
 set -eu
 pacman -Syu --noconfirm git base-devel fakeroot sudo
 sed -i '/^OPTIONS=/ s/ debug\b/ !debug/' /etc/makepkg.conf
-grep -q ' !debug' /etc/makepkg.conf
+# Check exact tokens in the active options, ignoring comments.
+bash -ec 'source /etc/makepkg.conf; [[ " ${OPTIONS[*]} " == *" !debug "* && " ${OPTIONS[*]} " != *" debug "* ]]'
 useradd builduser -m
 passwd -d builduser
 printf 'builduser ALL=(ALL) ALL\n' | tee -a /etc/sudoers
