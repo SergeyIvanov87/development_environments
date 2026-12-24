@@ -54,7 +54,7 @@ by the Docker daemon. Socket access grants control of the host Docker daemon.
 
 ## Language tooling
 
-All seven requested extensions are installed during the image build:
+The image includes these development extensions:
 
 | Extension | Purpose |
 | --- | --- |
@@ -64,6 +64,7 @@ All seven requested extensions are installed during the image build:
 | `ms-python.python` | Python interpreter selection and test integration |
 | `ms-pyright.pyright` | Python language server and type checking |
 | `charliermarsh.ruff` | Python linting and formatting on save |
+| `GitHub.copilot-chat` | Built-in GitHub Copilot chat and inline suggestions |
 | `Continue.continue` | AI inline completion, chat and edits |
 
 `ms-python.debugpy` adds Python debugging, and `redhat.vscode-yaml` provides
@@ -83,7 +84,7 @@ Continue inline suggestions, and disables editor/Continue telemetry.
 provides the language server; `Pyright` is not a valid value for that setting in
 the Python extension. This also avoids starting a second server through Pylance.
 
-Extensions come from [Open VSX](https://open-vsx.org/) using Code OSS's default
+Additional extensions come from [Open VSX](https://open-vsx.org/) using Code OSS's default
 registry. In `extensions.txt`, use `publisher.extension@version` to pin a direct
 extension, or use `publisher.extension` / `publisher.extension@` to install the
 latest compatible version. Builds verify the selected extensions and fail if a
@@ -96,6 +97,21 @@ to retain them when recreating it. No additional theme, language pack, model
 runtime, or model weights are added.
 
 ## AI completion and chat
+
+### GitHub Copilot
+
+Arch's `code` package bundles GitHub Copilot and GitHub Authentication.
+The build checks both extensions and the editor's GitHub authentication
+configuration. Built-in extensions do not appear in `code --list-extensions`.
+Search for `@builtin copilot` in the Extensions view to inspect Copilot.
+
+Open Chat and sign in with a GitHub account that has Copilot access.
+To test chat, send a short prompt. To test inline suggestions, open a Python
+file and start typing a function. If Continue also offers completions, set
+`"continue.enableTabAutocomplete": false` in your user settings to use
+Copilot alone for inline suggestions. Continue chat remains available.
+
+### Continue
 
 Continue is preconfigured in `/root/.continue/config.yaml` with two
 [Ollama models](https://docs.continue.dev/customize/model-providers/top-level/ollama):

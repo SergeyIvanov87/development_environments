@@ -12,6 +12,7 @@ opencode --version
 clangd --version
 lldb --version
 "${sources_dir}/verify_extensions.sh"
+python3 "${sources_dir}/verify_copilot.py"
 
 # Confirm a fresh/no-copy volume is seeded and user edits survive subsequent starts.
 export CODE_OSS_USER_DATA_DIR="${scratch_dir}/Code - OSS"
