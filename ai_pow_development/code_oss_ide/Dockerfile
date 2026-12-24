@@ -23,6 +23,7 @@ RUN <<'EOF'
 set -eu
 install -m 0755 /opt/code-oss/code.sh /usr/local/bin/code
 chmod 0755 /opt/code-oss/*.sh
+python3 /opt/code-oss/verify_copilot.py
 /opt/code-oss/configure.sh
 EOF
 
@@ -42,7 +43,7 @@ ARG GIT_COMMIT=unknown
 ARG CREATED_TS=unknown
 LABEL org.opencontainers.image.title="Code OSS C++/Python development environment" \
       org.opencontainers.image.source="https://github.com/SergeyIvanov87/development_environments" \
-      org.opencontainers.image.description="Code OSS with clangd, CodeLLDB, Pyright, Ruff, Continue, OpenCode, Codex and Claude Code" \
+      org.opencontainers.image.description="Code OSS with clangd, CodeLLDB, Pyright, Ruff, GitHub Copilot, Continue, OpenCode, Codex and Claude Code" \
       org.opencontainers.image.created=${CREATED_TS} \
       org.opencontainers.image.revision=${GIT_COMMIT} \
       org.opencontainers.image.documentation="https://github.com/SergeyIvanov87/development_environments/blob/main/ai_pow_development/code_oss_ide/README.md"
