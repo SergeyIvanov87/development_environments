@@ -1,31 +1,34 @@
+include:
+  - litellm.ai/compose.yml
+
 services:
-  litellm:
-    build:
-      context: ./litellm
-      dockerfile: Dockerfile
-      args:
-        USER_ID: ${UID:-1000}
-        GROUP_ID: ${GID:-1000}
-    image: local/litellm-proxy:ubuntu24
-    container_name: litellm-proxy
-    env_file:
-      - .env
-    environment:
-      - CHATGPT_TOKEN_DIR=/app/tokens
-      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
-    volumes:
-      # LiteLLM routing configuration
-      - ./litellm/config.yaml:/app/config/config.yaml:ro
-      # Writable volume for ChatGPT auth.json / refreshed tokens
-      - litellm_tokens:/app/tokens
-      # Shared volume for exchanging prompts, diffs, notes, and artifacts
-      - stack_exchange:/data/exchange
-    ports:
-      - "127.0.0.1:4000:4000"
-    networks:
-      - ai_net
-    restart: unless-stopped
+#  litellm:
+#    build:
+#      context: ./litellm
+#      dockerfile: Dockerfile
+#      args:
+#        USER_ID: ${UID:-1000}
+#        GROUP_ID: ${GID:-1000}
+#    image: local/litellm-proxy:ubuntu24
+#    container_name: litellm-proxy
+#    env_file:
+#      - .env
+#    environment:
+#      - CHATGPT_TOKEN_DIR=/app/tokens
+#      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+#      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+#    volumes:
+#      # LiteLLM routing configuration
+#      - ./litellm/config.yaml:/app/config/config.yaml:ro
+#      # Writable volume for ChatGPT auth.json / refreshed tokens
+#      - litellm_tokens:/app/tokens
+#      # Shared volume for exchanging prompts, diffs, notes, and artifacts
+#      - stack_exchange:/data/exchange
+#    ports:
+#      - "127.0.0.1:4000:4000"
+#    networks:
+#      - ai_net
+#    restart: unless-stopped
 
   opencode:
     build:
@@ -57,11 +60,11 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:
-      - ai_net
+      - ai-opencode-stack-net
     restart: unless-stopped
 
 networks:
-  ai_net:
+  ai-opencode-stack-net:
     name: ai_stack_net
 
 volumes:

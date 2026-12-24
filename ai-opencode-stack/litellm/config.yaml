@@ -1,0 +1,104 @@
+model_list:
+  # 1. First tier: ChatGPT / Codex subscription (uses auth.json in CHATGPT_TOKEN_DIR, no OPENAI_API_KEY)
+  - model_name: coding-stack
+    model_info:
+      mode: responses
+    litellm_params:
+      model: chatgpt/gpt-6.3-astra
+      order: 1
+
+  - model_name: coding-stack
+    model_info:
+      mode: responses
+    litellm_params:
+      model: chatgpt/gpt-6.2-astra
+      order: 1
+
+  - model_name: coding-stack
+    model_info:
+      mode: responses
+    litellm_params:
+      model: chatgpt/gpt-6.2-sol
+      order: 1
+
+  - model_name: coding-stack
+    model_info:
+      mode: responses
+    litellm_params:
+      model: chatgpt/gpt-6.1-terra
+      order: 1
+
+  - model_name: coding-stack
+    model_info:
+      mode: responses
+    litellm_params:
+      model: chatgpt/gpt-6.1-sol
+
+  - model_name: coding-stack
+    model_info:
+      mode: responses
+    litellm_params:
+      model: chatgpt/gpt-6-astra
+      order: 1
+
+  - model_name: coding-stack
+    model_info:
+      mode: responses
+    litellm_params:
+      model: chatgpt/gpt-6-sol
+      order: 1
+
+  - model_name: coding-stack
+    model_info:
+      mode: responses
+    litellm_params:
+      model: chatgpt/gpt-6-luna
+      order: 1
+
+
+  # 2. Second tier: Gemini via GEMINI_API_KEY
+  #- model_name: coding-stack
+  #  litellm_params:
+  #    model: gemini/gemini-2.5-pro
+  #    api_key: os.environ/GEMINI_API_KEY
+  #    order: 2
+
+  # 3. Second tier: Claude via ANTHROPIC_API_KEY
+  #- model_name: coding-stack
+  #  litellm_params:
+  #    model: anthropic/claude-sonnet-4-5
+  #    api_key: os.environ/ANTHROPIC_API_KEY
+  #    order: 3
+
+  # 4. Third tier: Remote Ollama (no API key required)
+  - model_name: coding-stack
+    litellm_params:
+      model: ollama/qwen2.5-coder:32b
+      api_base: http://10.0.0.10:11434
+      order: 4
+
+  # Optional explicit tier aliases if you want to call a backend directly
+  - model_name: tier-codex
+    model_info:
+      mode: responses
+    litellm_params:
+      model: chatgpt/gpt-6-luna
+
+  - model_name: tier-gemini
+    litellm_params:
+      model: gemini/gemini-2.5-pro
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: tier-claude
+    litellm_params:
+      model: anthropic/claude-sonnet-4-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+  - model_name: tier-ollama
+    litellm_params:
+      model: ollama/qwen2.5-coder:32b
+      api_base: http://10.0.0.10:11434
+
+litellm_settings:
+  drop_params: true
+  set_verbose: false
