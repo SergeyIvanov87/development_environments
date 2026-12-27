@@ -21,8 +21,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Install OpenCode (verify the current official installer/release method before building)
-RUN curl -fsSL https://opencode.ai/install | bash \
-    && ln -sf /root/.opencode/bin/opencode /usr/local/bin/opencode || true
+RUN bash -o pipefail -c 'curl -fsSL https://opencode.ai/install | bash' \
+    && install -m 0755 /root/.opencode/bin/opencode /usr/local/bin/opencode
 
 # Create a non-root user matching host UID/GID to avoid root-owned files on the host
 ARG USER_ID=1000
@@ -33,17 +33,19 @@ RUN if ! getent group "${GROUP_ID}" >/dev/null 2>&1; then \
     && EXISTING_USER="$(getent passwd "${USER_ID}" | cut -d: -f1 || true)" \
     && if [ -z "${EXISTING_USER}" ]; then \
         TARGET_GROUP="$(getent group "${GROUP_ID}" | cut -d: -f1)" \
-        && useradd -m -u "${USER_ID}" -g "${TARGET_GROUP}" -s /bin/bash devuser \
-        && TARGET_USER="devuser"; \
+        && useradd -m -u "${USER_ID}" -g "${TARGET_GROUP}" -s /bin/bash devuser; \
+    elif [ "${EXISTING_USER}" != devuser ]; then \
+        usermod -l devuser -d /home/devuser -m -g "${GROUP_ID}" "${EXISTING_USER}"; \
     else \
-        TARGET_USER="${EXISTING_USER}"; \
+        usermod -d /home/devuser -g "${GROUP_ID}" devuser; \
     fi \
-    && mkdir -p "/home/${TARGET_USER}/.config/opencode" \
-                "/home/${TARGET_USER}/.local/share/opencode" \
+    && mkdir -p /home/devuser/.config/opencode \
+                /home/devuser/.local/share/opencode \
                 /data/exchange \
                 /workspace \
-    && chown -R "${USER_ID}:${GROUP_ID}" "/home/${TARGET_USER}" /data/exchange /workspace
+    && chown -R "${USER_ID}:${GROUP_ID}" /home/devuser /data/exchange /workspace
 
+ENV HOME=/home/devuser
 USER ${USER_ID}:${GROUP_ID}
 WORKDIR /workspace
 

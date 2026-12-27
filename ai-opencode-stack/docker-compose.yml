@@ -2,41 +2,13 @@ include:
   - litellm.ai/compose.yml
 
 services:
-#  litellm:
-#    build:
-#      context: ./litellm
-#      dockerfile: Dockerfile
-#      args:
-#        USER_ID: ${UID:-1000}
-#        GROUP_ID: ${GID:-1000}
-#    image: local/litellm-proxy:ubuntu24
-#    container_name: litellm-proxy
-#    env_file:
-#      - .env
-#    environment:
-#      - CHATGPT_TOKEN_DIR=/app/tokens
-#      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
-#      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
-#    volumes:
-#      # LiteLLM routing configuration
-#      - ./litellm/config.yaml:/app/config/config.yaml:ro
-#      # Writable volume for ChatGPT auth.json / refreshed tokens
-#      - litellm_tokens:/app/tokens
-#      # Shared volume for exchanging prompts, diffs, notes, and artifacts
-#      - stack_exchange:/data/exchange
-#    ports:
-#      - "127.0.0.1:4000:4000"
-#    networks:
-#      - ai_net
-#    restart: unless-stopped
-
   opencode:
     build:
       context: ./opencode
       dockerfile: Dockerfile
-      args:
-        USER_ID: ${UID:-1000}
-        GROUP_ID: ${GID:-1000}
+#      args:
+#        USER_ID: ${UID:-1000}
+#        GROUP_ID: ${GID:-1000}
     image: local/opencode:ubuntu24
     container_name: opencode-agent
     depends_on:
@@ -48,7 +20,7 @@ services:
     environment:
       - REMOTE_OLLAMA_URL=${REMOTE_OLLAMA_URL:-[http://host.docker.internal:11434](http://host.docker.internal:11434)}
       - LITELLM_BASE_URL=http://litellm:4000/v1
-    volumes:
+    volumes: 
       # Target project directory on the Arch Linux host
       - ${PROJECT_DIR:-.}:/workspace
       # Persistent OpenCode configuration

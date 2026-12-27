@@ -67,33 +67,6 @@ services:
       - postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
 
-#  codex_auth_producer:
-#    #image: mcr.microsoft.com/playwright:v1.50.0-noble
-#    #image: mcr.microsoft.com/playwright/python:v1.50.0-noble
-#    build:
-#      context: auth_helper
-#      dockerfile: Dockerfile
-#    container_name: codex-auth-producer
-#    profiles: ["auth"]
-#    network_mode: "service:litellm"
-#    depends_on:
-#      - litellm
-#    environment:
-#      CODEX_HOME: /app/.config/litellm/chatgpt
-#      DISPLAY: ${DISPLAY:-:0}
-#      DEVICE_CODE: ${DEVICE_CODE:-}
-#      DEVICE_URL: ${DEVICE_URL:-https://auth.openai.com/codex/device}
-#      PLAYWRIGHT_FRESH_PROFILE: ${PLAYWRIGHT_FRESH_PROFILE:-0}
-#    volumes:
-#      - playwright_profile:/ms-playwright-profile
-#      - litellm_chatgpt_auth:/app/.config/litellm/chatgpt
-#      - /tmp/.X11-unix:/tmp/.X11-unix:ro
-#    # Example one-shot script/command: open the printed OAuth URL, complete login
-#    # so localhost:1455 callback hits consumer, then exit and auto-remove (--rm).
-#    command: ["python3", "/app/playwright_codex_device_code.py"]
-#    restart: "no"
-
-
 volumes:
   playwright_profile:
   postgres_data:

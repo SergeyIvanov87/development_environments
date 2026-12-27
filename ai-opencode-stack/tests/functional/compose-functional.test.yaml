@@ -1,0 +1,20 @@
+name: litellm-functional
+include:
+  - ../../litellm.ai/compose-functional.tests.yml
+services:
+  tester-service:
+    image: docker:29-cli
+    working_dir: ${STACK_ROOT:?set STACK_ROOT}
+    environment:
+      STACK_ROOT: ${STACK_ROOT:?set STACK_ROOT}
+      LITELLM_COMPOSE_FILE: ${STACK_ROOT:?set STACK_ROOT}/tests/functional/compose-functional.test.yaml
+      LITELLM_CONFIG_FILE: ${STACK_ROOT:?set STACK_ROOT}/tests/functional/config.yaml
+      LITELLM_BACKUP_ROOT: ${STACK_ROOT:?set STACK_ROOT}/tests/functional/backups
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-litellm-functional}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${STACK_ROOT:?set STACK_ROOT}:${STACK_ROOT:?set STACK_ROOT}
+    entrypoint: ["sh", "-ec", "apk add --no-cache bash coreutils gzip curl && exec bash tests/functional/test.sh"]
+    depends_on:
+      litellm:
+        condition: service_started
