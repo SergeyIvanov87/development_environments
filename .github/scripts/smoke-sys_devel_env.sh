@@ -2,9 +2,16 @@
 set -euo pipefail
 
 # Give this test its own container and volumes.
+launcher=${1:-run.sh}
 suffix="ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+case "$launcher" in
+  run.sh) ;;
+  run_docker_socket.sh) suffix+="-socket" ;;
+  *) echo "Unknown sys_devel launcher: $launcher" >&2; exit 1 ;;
+esac
 container="sys_devel_env_cont_$suffix"
-ssh_volume="sys_devel_env.sshkeys.volume"
+ssh_volume="sys_devel_env.sshkeys.volume_$suffix"
+browser_volume="sys_devel_env.browser.data.volume_$suffix"
 work_dir=$(mktemp -d "${RUNNER_TEMP}/ide-smoke.XXXXXX")
 xvfb_pid=
 # Print diagnostics and remove the test resources.
@@ -14,9 +21,11 @@ cleanup() {
   docker logs "$container" 2>&1 || true
   docker top "$container" || true
   docker rm -f "$container" >/dev/null 2>&1 || true
-  docker volume rm "$ssh_volume" >/dev/null 2>&1 || true
-  docker volume rm sys_devel_env.browser.data.volume >/dev/null 2>&1 || true
-  [[ -z "$xvfb_pid" ]] || kill "$xvfb_pid" 2>/dev/null || true
+  docker volume rm "$ssh_volume" "$browser_volume" >/dev/null 2>&1 || true
+  if [[ -n "$xvfb_pid" ]]; then
+    kill "$xvfb_pid" 2>/dev/null || true
+    wait "$xvfb_pid" 2>/dev/null || true
+  fi
   # Container processes can create root-owned files in these test volumes.
   if ! sudo rm -rf -- "$work_dir"; then
     echo "Could not remove test directory: $work_dir" >&2
@@ -26,9 +35,12 @@ cleanup() {
 }
 trap cleanup EXIT
 # Provide a temporary key so startup does not ask to create one.
-mkdir -p "$work_dir/workspace" "$work_dir/ssh" "$work_dir/bin"
-ssh-keygen -q -t ed25519 -N '' -f "$work_dir/ssh/github_sshkey"
-docker volume create -d local -o type=none -o "device=$work_dir/ssh" -o o=bind "$ssh_volume" >/dev/null
+mkdir -p "$work_dir/workspace" "$work_dir/bin"
+source ./volume_helpers.sh
+prepare_volumes "$work_dir/workspace" "$suffix" "$suffix" \
+  sys_devel_env.sshkeys.volume sys_devel_env.browser.data.volume
+ssh_dir=$(docker volume inspect --format '{{.Options.device}}' "$ssh_volume")
+ssh-keygen -q -t ed25519 -N '' -f "$ssh_dir/github_sshkey"
 # Run the desktop apps on a virtual display.
 export DISPLAY=:99
 Xvfb "$DISPLAY" -screen 0 1280x800x24 -nolisten tcp -ac >"$work_dir/xvfb.log" 2>&1 &
@@ -74,7 +86,15 @@ WRAPPER
 chmod +x "$work_dir/bin/docker"
 export PATH="$work_dir/bin:$PATH"
 # Start the container using its normal launcher.
-bash system_development/run.sh "$work_dir/workspace" "$suffix"
+if [[ "$launcher" == run_docker_socket.sh ]]; then
+  # Match the Codex IDE smoke test by binding a Unix socket without a Docker API.
+  export DOCKER_SOCKET_PATH="$work_dir/mock.sock"
+  python3 -c 'import socket, sys; s = socket.socket(socket.AF_UNIX); s.bind(sys.argv[1]); s.close()' "$DOCKER_SOCKET_PATH"
+fi
+bash "system_development/$launcher" "$work_dir/workspace" "$suffix"
+if [[ "$launcher" == run_docker_socket.sh ]]; then
+  docker exec "$container" test -S /var/run/docker.sock
+fi
 # Check the actual executable name, not the run_cmd_forever shell wrapper.
 deadline=$((SECONDS + 180))
 while (( SECONDS < deadline )); do
