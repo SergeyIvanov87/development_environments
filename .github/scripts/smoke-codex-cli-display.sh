@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+source "$(dirname -- "${BASH_SOURCE[0]}")/smoke-helpers.sh"
+
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 launchers="$repo/ai_pow_development/codex_cli"
 work=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/codex-cli-display.XXXXXX")
@@ -33,7 +35,7 @@ MOCK
 chmod +x "$work/bin/docker" "$work/bin/xhost"
 
 mock_socket="$work/mock.sock"
-python3 -c 'import socket, sys; s = socket.socket(socket.AF_UNIX); s.bind(sys.argv[1]); s.close()' "$mock_socket"
+create_mock_socket "$mock_socket"
 test -S "$mock_socket"
 
 check_launch() {

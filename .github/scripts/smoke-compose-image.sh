@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+source "$(dirname -- "${BASH_SOURCE[0]}")/smoke-helpers.sh"
+
 image=${1:?Pass the image name}
 case "$image" in
   sys_devel_env|codex_ide_env|cursor_ide_env) export IMAGE_TAG=latest ;;
@@ -39,24 +41,10 @@ chmod 600 "$server_auth" "$XAUTHORITY_FILE"
 xauth -f "$server_auth" add "$DISPLAY" MIT-MAGIC-COOKIE-1 "$(mcookie)"
 xauth -f "$server_auth" nlist "$DISPLAY" | sed 's/^..../ffff/' | xauth -f "$XAUTHORITY_FILE" nmerge -
 test -s "$XAUTHORITY_FILE"
-Xvfb "$DISPLAY" -screen 0 1280x800x24 -nolisten tcp -auth "$server_auth" >"$work/xvfb.log" 2>&1 &
-xvfb_pid=$!
-for attempt in {1..30}; do
-  [[ -S /tmp/.X11-unix/X99 ]] && break
-  kill -0 "$xvfb_pid"
-  sleep 1
-done
-test -S /tmp/.X11-unix/X99
-# The test only needs a socket that can be mounted.
-python3 -c 'import socket, sys; s = socket.socket(socket.AF_UNIX); s.bind(sys.argv[1]); s.close()' "$DOCKER_SOCKET_PATH"
+start_smoke_xvfb "$work/xvfb.log" -auth "$server_auth"
+create_mock_socket "$DOCKER_SOCKET_PATH"
 ssh-keygen -q -t ed25519 -N '' -f "$work/ssh/github_sshkey"
-# Avoid the interactive SSH registration window while keeping other Kitty calls.
-cat > "$work/kitty" <<'KITTY'
-#!/usr/bin/env bash
-if [[ "${1:-}" == --hold && "${2:-}" == */register_ssh_key.sh ]]; then exit 0; fi
-exec /usr/bin/kitty "$@"
-KITTY
-chmod +x "$work/kitty"
+create_smoke_kitty_wrapper "$work/kitty"
 # Hosted runners lack desktop hardware. All other Compose settings stay intact.
 cat > "$work/override.yaml" <<EOF_OVERRIDE
 services:
@@ -80,9 +68,9 @@ while (( SECONDS < deadline )); do
   [[ "$(docker inspect --format '{{.State.Running}}' "$container")" == true ]] || { echo 'Container stopped' >&2; exit 1; }
   processes=$(docker exec "$container" ps -eo comm=,args=) || processes=
   case "$image" in
-    sys_devel_env) grep -Eq '^ *geany([[:space:]]|$)' <<< "$processes" && exit 0 ;;
-    codex_ide_env) if grep -Eq '^ *geany([[:space:]]|$)' <<< "$processes" && grep -Eq '^ *ChatGPT[[:space:]]+/opt/codex-desktop/ChatGPT([[:space:]]|$)' <<< "$processes"; then exit 0; fi ;;
-    cursor_ide_env) if grep -Eq '^ *geany([[:space:]]|$)' <<< "$processes" && grep -Eiq '^ *(cursor|cursor-bin)([[:space:]]|$)' <<< "$processes"; then exit 0; fi ;;
+    sys_devel_env|codex_ide_env|cursor_ide_env)
+      if desktop_processes_running "$image" "$processes"; then exit 0; fi
+      ;;
     code_oss_ide_env)
       status=$(timeout 10s docker exec "$container" code --status 2>&1) || status_exit=$?
       if grep -Eiq '(^|[[:space:]])(extension-host|extensionHost)([[:space:]]|$)' <<< "$status" && [[ "${status_exit:-0}" == 0 ]]; then exit 0; fi
