@@ -1,16 +1,45 @@
 #!/bin/bash
 
-WORKSPACE_PATH="${1}"
-CONTAINER_NAME_SUFFIX="${2}"
+if [[ $# -eq 0 ]]; then
+    cat <<EOF
+Usage: $0 <workspace directory> [container name suffix] [volume suffix]
 
-if [ -z ${WORKSPACE_PATH} ]; then
-    echo "ERROR: WORKSPACE_PATH is empty. Usage ./run.sh <workspace path> <desired suffix to a name of the container to run>"
+  workspace directory     Existing directory to mount in the container (required).
+  container name suffix   Optional; defaults to the workspace directory name.
+  volume suffix           Optional; appended to volume names with an underscore.
+                          Defaults to the container suffix; pass "" to use
+                          the original unsuffixed volume names.
+
+Missing volumes are created under the workspace's parent directory at
+volumes_<container name suffix>/<volume name>. Existing volumes are reused.
+EOF
+    exit 0
+fi
+
+WORKSPACE_PATH="${1:-}"
+CONTAINER_NAME_SUFFIX="${2:-}"
+DOCKER_SOCKET_PATH="${DOCKER_SOCKET_PATH:-/run/user/1000/docker.sock}"
+
+if [ -z "$WORKSPACE_PATH" ] || [ ! -d "$WORKSPACE_PATH" ]; then
+    echo "Usage: $0 <workspace directory> [container name suffix] [volume suffix]" >&2
+    exit 1
 fi
 
 
-if [ -z ${CONTAINER_NAME_SUFFIX} ]; then
+WORKSPACE_PATH=$(realpath -- "$WORKSPACE_PATH") || exit 1
+if [ -z "$CONTAINER_NAME_SUFFIX" ]; then
     CONTAINER_NAME_SUFFIX=$(basename "${WORKSPACE_PATH}")
 fi
+
+VOLUME_SUFFIX="${3-$CONTAINER_NAME_SUFFIX}"
+
+if [[ ! "$CONTAINER_NAME_SUFFIX" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ ]]; then
+    echo "Invalid container name suffix." >&2
+    exit 1
+fi
+
+source "$(dirname -- "${BASH_SOURCE[0]}")/../volume_helpers.sh"
+prepare_volumes "$WORKSPACE_PATH" "$CONTAINER_NAME_SUFFIX" "$VOLUME_SUFFIX" sys_devel_env.sshkeys.volume sys_devel_env.browser.data.volume || exit 1
 
 xhost +local:
 
@@ -18,8 +47,8 @@ docker run -d -e \
     "DISPLAY=$DISPLAY" --mount type=bind,src=/tmp/.X11-unix,dst=/tmp/.X11-unix --device=/dev/dri:/dev/dri \
     -v /run/user/1000/pulse/native:/tmp/pulse-socket -e PULSE_SERVER=unix:/tmp/pulse-socket --device=/dev/snd  \
     --mount type=bind,src=${WORKSPACE_PATH},dst=/data \
-    -v sys_devel_env.sshkeys.volume:/sshkeys \
-    -v sys_devel_env.browser.data.volume:/root/.config/mozilla/firefox \
+    -v "sys_devel_env.sshkeys.volume${VOLUME_SUFFIX:+_$VOLUME_SUFFIX}:/sshkeys" \
+    -v "sys_devel_env.browser.data.volume${VOLUME_SUFFIX:+_$VOLUME_SUFFIX}:/root/.config/mozilla/firefox" \
     --name sys_devel_env_cont_${CONTAINER_NAME_SUFFIX} \
     is140608/sys_devel_env:latest
 
