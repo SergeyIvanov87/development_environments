@@ -4,7 +4,7 @@ set -euo pipefail
 # Give this test its own container and volumes.
 suffix="ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 container="codex_ide_env_$suffix"
-ssh_volume="codec_ide_env.sshkeys.volume_$suffix"
+ssh_volume="codex_ide_env.sshkeys.volume_$suffix"
 work_dir=$(mktemp -d "${RUNNER_TEMP}/ide-smoke.XXXXXX")
 xvfb_pid=
 # Print diagnostics and remove the test resources.
@@ -15,7 +15,7 @@ cleanup() {
   docker top "$container" || true
   docker rm -f "$container" >/dev/null 2>&1 || true
   docker volume rm "$ssh_volume" >/dev/null 2>&1 || true
-  docker volume rm "codec_ide_env.browser.data.volume_$suffix" "codec_ide_env.codex.data.volume_$suffix" >/dev/null 2>&1 || true
+  docker volume rm "codex_ide_env.browser.data.volume_$suffix" "codex_ide_env.codex.data.volume_$suffix" >/dev/null 2>&1 || true
   [[ -z "$xvfb_pid" ]] || kill "$xvfb_pid" 2>/dev/null || true
   # Container processes can create root-owned files in these test volumes.
   if ! sudo rm -rf -- "$work_dir"; then

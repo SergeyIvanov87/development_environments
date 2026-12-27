@@ -39,7 +39,7 @@ if [[ ! "$CONTAINER_NAME_SUFFIX" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ ]]; then
 fi
 
 source "$(dirname -- "${BASH_SOURCE[0]}")/../volume_helpers.sh"
-prepare_volumes "$WORKSPACE_PATH" "$CONTAINER_NAME_SUFFIX" "$VOLUME_SUFFIX" codec_ide_env.sshkeys.volume codec_ide_env.browser.data.volume codec_ide_env.codex.data.volume || exit 1
+prepare_volumes "$WORKSPACE_PATH" "$CONTAINER_NAME_SUFFIX" "$VOLUME_SUFFIX" codex_ide_env.sshkeys.volume codex_ide_env.browser.data.volume codex_ide_env.codex.data.volume || exit 1
 
 xhost +local:
 
@@ -48,9 +48,9 @@ docker run -d -e \
     -v /run/user/1000/pulse/native:/tmp/pulse-socket -e PULSE_SERVER=unix:/tmp/pulse-socket --device=/dev/snd  \
     --mount "type=bind,src=${WORKSPACE_PATH},dst=/data" \
     --mount "type=bind,src=${DOCKER_SOCKET_PATH},dst=/var/run/docker.sock" \
-    -v "codec_ide_env.sshkeys.volume${VOLUME_SUFFIX:+_$VOLUME_SUFFIX}:/sshkeys" \
-    -v "codec_ide_env.browser.data.volume${VOLUME_SUFFIX:+_$VOLUME_SUFFIX}:/root/.config/mozilla/firefox" \
-    -v "codec_ide_env.codex.data.volume${VOLUME_SUFFIX:+_$VOLUME_SUFFIX}:/root/.codex" \
+    -v "codex_ide_env.sshkeys.volume${VOLUME_SUFFIX:+_$VOLUME_SUFFIX}:/sshkeys" \
+    -v "codex_ide_env.browser.data.volume${VOLUME_SUFFIX:+_$VOLUME_SUFFIX}:/root/.config/mozilla/firefox" \
+    -v "codex_ide_env.codex.data.volume${VOLUME_SUFFIX:+_$VOLUME_SUFFIX}:/root/.codex" \
     --name codex_ide_env_${CONTAINER_NAME_SUFFIX} \
     is140608/codex_ide_env:latest
 
