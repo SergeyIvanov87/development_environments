@@ -141,6 +141,8 @@ jobs:
           driver: docker
       - name: Check launcher syntax
         run: bash -n ai_pow_development/codex_cli/run.sh
+      - name: Smoke test Codex CLI display launchers
+        run: bash .github/scripts/smoke-codex-cli-display.sh
       - name: Build local system image
         run: docker build -f system_development/Dockerfile -t "$CI_BASE_IMAGE" .
       - name: Report local system image metrics
